@@ -640,7 +640,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
               <div class="menu right">
                 <button type="button" data-col="tcga">Copy TCG Arena link</button>
                 <button type="button" data-col="copy">Copy card list</button>
-                <label class="menu-item file-btn">Import a file…<input type="file" id="colImport" accept=".json,application/json"></label>
+                <label class="menu-item file-btn">Import a file…<input type="file" id="colImport" accept=".json,.txt,application/json,text/plain"></label>
                 <button type="button" data-col="versions">Earlier versions…</button>
                 <div class="sep"></div>
                 <button type="button" data-col="reset">Reset the collection…</button>
@@ -4571,10 +4571,26 @@ function collectionData(data) {
   };
 }
 
+/* Card list as TCG Arena reads it: one "COUNT CARDID" line per card. */
+function cardListText(cards) {
+  return Object.entries(cards).map(([id, count]) => `${count} ${id}`).join('\n');
+}
+
+/* Reads a collection file (JSON), or a card list of "COUNT CARDID" lines. */
 function parseCollectionFile(text) {
   let data;
-  try { data = JSON.parse(text); } catch (e) { throw new Error('This file is not valid JSON.'); }
-  return collectionData(data);
+  try { data = JSON.parse(text); } catch (e) { data = null; }
+  if (data !== null) return collectionData(data);
+  const entries = [];
+  const lines = String(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const m = /^(\d+)\s+(\S.*)$/.exec(line);
+    if (!m) throw new Error(`Line ${i + 1} is not "COUNT CARDID": this file is neither a collection file nor a card list.`);
+    entries.push({ count: Number(m[1]), id: m[2] });
+  }
+  return collectionData(entries);
 }
 
 const idbRequest = req => new Promise((resolve, reject) => {
@@ -4864,6 +4880,8 @@ class CollectionStore {
          200: { createdAt, games: { [game]: { cards, unique, packs, updatedAt } } }. 404: unknown ID.
      GET  {endpoint}/v1/c/{publicId}/{game}.json
          200: the collection file, ETag: "<revision>". 404: nothing saved yet.
+     GET  {endpoint}/v1/c/{publicId}/{game}.txt
+         200: its card list, one "COUNT CARDID" line per card (the address given to TCG Arena).
      PUT  {endpoint}/v1/c/{publicId}/{game}.json
          Authorization: Bearer <player ID>
          If-Match: "<revision>" to replace that revision, If-None-Match: * to create the file.
@@ -5006,8 +5024,8 @@ class CloudClient {
 
   path(publicId, game) { return `/v1/c/${publicId}/${encodeURIComponent(game)}.json`; }
 
-  /* Address TCG Arena reads the collection from; empty with the stand-in. */
-  link(publicId, game) { return this.demo ? '' : this.endpoint + this.path(publicId, game); }
+  /* Address TCG Arena reads the card list from ("COUNT CARDID" lines); empty with the stand-in. */
+  link(publicId, game) { return this.demo ? '' : `${this.endpoint}/v1/c/${publicId}/${encodeURIComponent(game)}.txt`; }
 
   async request(method, path, headers = {}, body = undefined) {
     if (this.demo) return this.worker.fetch(method, path, headers, body);
@@ -6186,9 +6204,9 @@ const TEMPLATES = {
   async function copyCardList() {
     const rec = currentRec();
     if (!rec) return;
-    const lines = Object.entries(rec.cards).map(([id, count]) => `  ${JSON.stringify({ count, id })}`);
-    const ok = await copyText(`[\n${lines.join(',\n')}\n]`);
-    toast(ok ? `Card list copied: ${plural(lines.length, 'entry', 'entries')}.` : "Couldn't copy the card list.", ok ? 'info' : 'error');
+    const n = Object.keys(rec.cards).length;
+    const ok = await copyText(cardListText(rec.cards));
+    toast(ok ? `Card list copied: ${plural(n, 'line')}, one "COUNT CARDID" per card.` : "Couldn't copy the card list.", ok ? 'info' : 'error');
   }
 
   async function importCollection(file) {
