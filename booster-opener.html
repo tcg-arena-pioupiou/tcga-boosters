@@ -88,6 +88,22 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-hud-text{font-size:13.5px;font-weight:600;color:var(--tx2);text-shadow:0 1px 8px rgba(0,0,0,.85)}
 .bo-root.bo-compact .bo-hud{bottom:14px;flex-wrap:wrap;gap:6px;padding:0 70px 0 12px}
 .bo-root.bo-compact .bo-btn{height:32px;padding:0 12px;font-size:13px}
+/* Strip of a "together" opening: group titles above the first row, a scroll bar over the HUD. */
+.bo-strip-label{position:absolute;left:0;top:0;z-index:5;display:flex;align-items:center;gap:7px;height:18px;font:700 12.5px/1 var(--font);color:var(--tx2);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.bo-strip-label i{width:8px;height:8px;border-radius:2px;background:var(--rc)}
+.bo-strip-label span{font-weight:600;color:var(--tx3);font-variant-numeric:tabular-nums}
+.bo-root.bo-strip-ready .bo-strip-label{opacity:1}
+.bo-strip-bar{position:absolute;left:50%;bottom:70px;z-index:2;width:min(520px,60%);height:6px;transform:translateX(-50%);background:rgba(255,255,255,.12);border-radius:2px;cursor:pointer;opacity:0;transition:opacity .3s;touch-action:none}
+.bo-strip-bar::before{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
+.bo-strip-bar[hidden]{display:none}
+.bo-root.bo-strip-ready .bo-strip-bar{opacity:1}
+.bo-strip-thumb{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.45);border-radius:2px;pointer-events:none;transition:background .15s}
+.bo-strip-bar:hover .bo-strip-thumb{background:rgba(255,255,255,.75)}
+.bo-root.bo-compact .bo-strip-bar{bottom:62px;width:72%}
+.bo-root.bo-zoomed .bo-strip-bar,.bo-root.bo-zoomed .bo-strip-label{opacity:0;pointer-events:none}
+.bo-root.bo-strip-ready .bo-card.revealed.g2 .bo-aura{opacity:.14}
+.bo-root.bo-strip-ready .bo-card.revealed.g3 .bo-aura{opacity:.24}
+.bo-root.bo-strip-ready .bo-card.revealed:not(.rays-burst) .bo-rays{opacity:0}
 .bo-tray{position:absolute;left:24px;top:calc(50% + var(--bo-inset,0px) / 2);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:28px;z-index:2}
 .bo-root.bo-compact .bo-tray{left:14px;top:calc(10px + var(--bo-inset,0px));transform:none;flex-direction:row;gap:18px}
 .bo-tray-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;background:none;border:0;border-radius:var(--r2);color:var(--tx2);font:600 12.5px/1 var(--font);cursor:pointer;opacity:.5;transition:opacity .2s,transform .2s,color .2s}
@@ -808,6 +824,28 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 ]</pre>
       <p><code>duplicates</code> (default <code>false</code>) allows the same card twice in a pack.</p>
 
+      <h3>Removing slots or cards</h3>
+<pre>"remove": {
+  "slots": ["Rune or token"],          slot labels, or indexes
+  "where": { "Variant": "Token" }      cards taken out of each pack
+}</pre>
+      <p>Removed slots are not rolled; cards matching <code>where</code> are taken out of each opened pack, which is then smaller. A game sets it per mode, for instance a draft that removes the rune or token of each pack.</p>
+
+      <h3>Card lists</h3>
+<pre>"list": {
+  "exclude": { "Variant": "Token" },
+  "unlimited": { "Variant": "Rune" },
+  "order": [
+    { "field": "Rarity", "values": ["Epic", "Rare", "Uncommon", "Common"] },
+    { "field": "name" }
+  ]
+}</pre>
+      <ul>
+        <li><code>exclude</code>: cards left out of card lists and collections.</li>
+        <li><code>unlimited</code>: cards always available: card lists give each one as <code>* CARDID</code>, collections do not count them.</li>
+        <li><code>order</code>: how the cards of a list are sorted, criterion after criterion. <code>field</code> is <code>"tier"</code>, <code>"name"</code>, <code>"id"</code>, <code>"number"</code> or a field of the card; <code>values</code> lists its values in order (others come after); <code>"desc": true</code> reverses. Default: highest tier first, then by name. A sealed shows its cards in this order, grouped by the first criterion.</li>
+      </ul>
+
       <h3>Tiers</h3>
       <p>Visual treatment of each card, from lowest to highest. A card gets the highest tier whose <code>where</code> matches it; without <code>where</code>, a tier matches the cards whose rarity equals its key. <code>glow</code> goes from 0 (none) to 3 (strongest). <code>label</code> accepts card fields: <code>"{rarity}"</code>.</p>
 <pre>"tiers": {
@@ -844,7 +882,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
       <p><code>reveal</code>: <code>"auto"</code> flips the cards by themselves, highest tiers last. <code>"click"</code> lets the player flip each card. A click (or Space) during the opening ends it at once; a click on the table during the reveal turns every card face up.</p>
       <p><code>horizontalTurn</code>: rotation applied to horizontal cards (<code>isHorizontal</code>) when they are shown full size: <code>90</code> (default), <code>-90</code> or <code>180</code>. On the table they keep the orientation of their image.</p>
       <p><code>picks</code>: <code>0</code> (default) keeps every card of the pack. A number such as <code>1</code> makes the player choose that many cards once the pack is revealed (click to select, double-click to pick a single card, then <em>Confirm pick</em>); only the chosen cards go to the collection and the next pack opens by itself.</p>
-      <p>Opened cards accumulate in the pile at the bottom right; clicking it shows the whole collection grouped by tier, and <em>Copy card list</em> copies it as TCG Arena deck entries (<code>[{ "count": 2, "id": "…" }]</code>). Hovering a card enlarges it, right-click shows it full size.</p>
+      <p>Opened cards accumulate in the pile at the bottom right; clicking it shows the whole collection grouped by tier, and <em>Copy card list</em> copies it as TCG Arena reads it: one <code>COUNT CARDID</code> line per card, after one <code>* CARDID</code> line per unlimited card. Hovering a card enlarges it, right-click shows it full size.</p>
     </div>
   </section>
 </aside>
@@ -1068,6 +1106,74 @@ function compileExtraFields(spec) {
   return map.size ? map : null;
 }
 
+/* Card list rules ("list"):
+     exclude: filter of the cards left out of card lists and collections (tokens, for instance);
+     unlimited: filter of the cards always available, written "* CARDID" in card lists and not
+       counted in collections (basic runes or lands, for instance);
+     order: how the cards of a list are sorted, criterion after criterion. A criterion is
+       { "field", "values", "desc" }: field is "tier", "name", "id", "number" or a field of the
+       card; values lists that field's values in order (other values come after them); desc
+       reverses the order. Default: highest tier first, then by name. */
+const DEFAULT_LIST_ORDER = [{ field: 'tier', values: null, desc: true }, { field: 'name', values: null, desc: false }];
+function compileListRules(spec) {
+  if (spec != null && !isObj(spec)) throw new Error('"list" must be an object such as { "exclude": { … }, "unlimited": { … }, "order": [ … ] }.');
+  const s = spec || {};
+  let order = DEFAULT_LIST_ORDER;
+  if (s.order != null) {
+    if (!Array.isArray(s.order)) throw new Error('"list.order" must be an array of criteria such as { "field": "Rarity", "values": ["Epic", "Rare"] }.');
+    order = s.order.map((o, i) => {
+      const c = typeof o === 'string' ? { field: o } : o;
+      if (!isObj(c) || !c.field) throw new Error(`"list.order[${i}]" needs a "field".`);
+      return { field: String(c.field), values: Array.isArray(c.values) ? c.values.map(v => normKey(String(v))) : null, desc: !!c.desc };
+    });
+  }
+  const filter = key => {
+    if (s[key] == null) return null;
+    try { return compileWhere(s[key]); } catch (e) { throw new Error(`"list.${key}": ${e.message}`); }
+  };
+  return { exclude: filter('exclude'), unlimited: filter('unlimited'), order };
+}
+const LIST_COLLATOR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+/* Value of a card for an order criterion. item: { card, tier } (tier: the card's tier object). */
+function listValue(item, crit) {
+  switch (crit.field) {
+    case 'tier': return item.tier ? item.tier.index : 0;
+    case 'name': return item.card.name;
+    case 'id': return item.card.id;
+    case 'number': return item.card.number;
+    default: return localized(getPath(item.card.raw || {}, crit.field));
+  }
+}
+function compareListItems(a, b, order) {
+  for (const c of order) {
+    const va = listValue(a, c), vb = listValue(b, c);
+    let d;
+    if (c.values) {
+      const ia = c.values.indexOf(normKey(String(va ?? ''))), ib = c.values.indexOf(normKey(String(vb ?? '')));
+      d = (ia < 0 ? c.values.length : ia) - (ib < 0 ? c.values.length : ib);
+      if (!d && ia < 0) d = LIST_COLLATOR.compare(String(va ?? ''), String(vb ?? ''));
+    } else if (typeof va === 'number' && typeof vb === 'number') d = va - vb;
+    else d = LIST_COLLATOR.compare(String(va ?? ''), String(vb ?? ''));
+    if (d) return c.desc ? -d : d;
+  }
+  return LIST_COLLATOR.compare(a.card.id, b.card.id);
+}
+
+/* Card list as TCG Arena reads it: "* CARDID" for each unlimited card, then one
+   "COUNT CARDID" line per card. */
+function cardListText(cards, unlimited = []) {
+  const free = new Set(unlimited);
+  const counted = Object.entries(cards).filter(([id]) => !free.has(id)).map(([id, count]) => `${count} ${id}`);
+  return [...unlimited.map(id => `* ${id}`), ...counted].join('\n');
+}
+
+/* "remove": { "slots": [slot labels or indexes], "where": filter } takes slots out of the
+   booster, and the cards matching the filter out of each opened pack (the pack is smaller). */
+function removedSlot(remove, slot) {
+  const list = isObj(remove) ? asArray(remove.slots) : [];
+  return list.some(r => (typeof r === 'number' ? r === slot.index : normKey(String(r)) === normKey(slot.label || '')));
+}
+
 function normalizeDefinition(input) {
   if (!isObj(input)) throw new Error('The booster definition must be a JSON object.');
   const d = input;
@@ -1093,6 +1199,12 @@ function normalizeDefinition(input) {
     packs = d.packs.map((p, i) => ({ name: (isObj(p) && p.name) || `Variant ${i + 1}`, weight: Number(isObj(p) ? p.weight ?? 1 : 1), slots: normalizeSlots(isObj(p) ? p.slots : null, `packs[${i}].`) }));
   } else {
     packs = [{ name: 'Default', weight: 1, slots: normalizeSlots(d.slots, '') }];
+  }
+  if (d.remove != null && !isObj(d.remove)) throw new Error('"remove" must be an object such as { "slots": ["Rune or token"] }.');
+  packs.forEach(pk => { pk.slots = pk.slots.filter(sl => !removedSlot(d.remove, sl)); });
+  let removeWhere = null;
+  if (isObj(d.remove) && d.remove.where != null) {
+    try { removeWhere = compileWhere(d.remove.where); } catch (e) { throw new Error(`"remove.where": ${e.message}`); }
   }
   const crimp = isObj(w.crimp) ? w.crimp : {};
   const num = (v, def, a, b) => { const n = Number(v); return clamp(Number.isFinite(n) && v !== '' && v != null ? n : def, a, b); };
@@ -1125,7 +1237,9 @@ function normalizeDefinition(input) {
     },
     tiers,
     pools: isObj(d.pools) ? d.pools : {},
-    packs
+    packs,
+    remove: removeWhere,
+    list: compileListRules(d.list)
   };
 }
 
@@ -1309,6 +1423,7 @@ class BoosterModel {
         const { card, pool } = this.pickFrom(r.pools, used, slot.distinct, seen);
         used.add(card.id);
         if (slot.distinct) seen.add(normKey(getPath(card.raw, slot.distinct)));
+        if (this.def.remove && !card.placeholder && this.def.remove(card.raw)) continue;
         let tier = r.tier || slot.tier || pool.tier || card.tier;
         if (!this.tierByKey.has(tier)) tier = card.tier;
         pulls.push({ card, tier, pool: pool.name, slot: slot.index, slotLabel: slot.label, variant: variant.name });
@@ -2316,6 +2431,11 @@ class BoosterOpener {
     this.skipping = false;
     this.collectionView = null;
     this.inputBlocked = false;
+    this.together = false;
+    this.bulk = null;
+    this.strip = null;
+    this.drag = null;
+    this.dragged = false;
     this.pack = this.freshPack();
     this.sfx = new Sfx();
     this.sfx.on = !!this.opts.sound;
@@ -2371,9 +2491,11 @@ class BoosterOpener {
         <button type="button" class="bo-btn" data-act="confirm" hidden>Confirm pick</button>
         <button type="button" class="bo-btn" data-act="again" hidden>Open another pack</button>
         <button type="button" class="bo-btn" data-act="collection" hidden>View collection</button>
+        <button type="button" class="bo-btn" data-act="copyList" hidden title="Copy the card list for TCG Arena">Copy card list</button>
       </div>
+      <div class="bo-strip-bar" hidden><div class="bo-strip-thumb"></div></div>
       <div class="bo-collection" aria-hidden="true">
-        <div class="bo-col-head"><h3>Collection</h3><span class="bo-col-total"></span><span class="bo-grow"></span><button type="button" class="bo-btn-sm" data-act="copyPool" title="Copy the card list as TCG Arena deck entries">Copy card list</button><button type="button" class="bo-x" data-act="closeCollection" aria-label="Close" title="Close (Esc)">×</button></div>
+        <div class="bo-col-head"><h3>Collection</h3><span class="bo-col-total"></span><span class="bo-grow"></span><button type="button" class="bo-btn-sm" data-act="copyPool" title="Copy the card list for TCG Arena">Copy card list</button><button type="button" class="bo-x" data-act="closeCollection" aria-label="Close" title="Close (Esc)">×</button></div>
         <div class="bo-col-body"></div>
       </div>
       <div class="bo-msg" hidden></div>`;
@@ -2393,6 +2515,9 @@ class BoosterOpener {
     this.pileEl = r.querySelector('.bo-pile');
     this.collectionEl = r.querySelector('.bo-collection');
     this.backdropEl = r.querySelector('.bo-backdrop');
+    this.btnCopyList = r.querySelector('[data-act="copyList"]');
+    this.stripBarEl = r.querySelector('.bo-strip-bar');
+    this.stripThumbEl = r.querySelector('.bo-strip-thumb');
     if (!this.opts.hud) r.querySelector('.bo-hud').style.display = 'none';
     this.hudEl = r.querySelector('.bo-hud');
   }
@@ -2418,14 +2543,33 @@ class BoosterOpener {
   bindEvents() {
     this.h = {
       move: e => this.onPointerMove(e),
-      leave: () => { this.hover.tx = 0; this.hover.ty = 0; this.setHoverCard(null); },
+      leave: () => { this.hover.tx = 0; this.hover.ty = 0; this.pointer = null; this.setHoverCard(null); if (this.bulk) this.bulk.hover = -1; },
       click: e => this.onClick(e),
-      key: e => this.onKey(e)
+      key: e => this.onKey(e),
+      down: e => this.onPointerDown(e),
+      up: e => this.onPointerUp(e),
+      wheel: e => this.onWheel(e)
     };
     this.root.addEventListener('pointermove', this.h.move);
     this.root.addEventListener('pointerleave', this.h.leave);
     this.root.addEventListener('click', this.h.click);
+    this.root.addEventListener('pointerdown', this.h.down);
+    this.root.addEventListener('pointerup', this.h.up);
+    this.root.addEventListener('pointercancel', this.h.up);
+    this.root.addEventListener('wheel', this.h.wheel, { passive: false });
     window.addEventListener('keydown', this.h.key);
+    this.btnCopyList.addEventListener('click', e => { e.stopPropagation(); this.copyPool(this.btnCopyList); });
+    this.stripBarEl.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      this.stripBarEl.setPointerCapture(e.pointerId);
+      this.barDrag = e.pointerId;
+      this.scrollToBar(e.clientX);
+    });
+    this.stripBarEl.addEventListener('pointermove', e => { if (this.barDrag === e.pointerId) this.scrollToBar(e.clientX); });
+    const endBar = e => { if (this.barDrag === e.pointerId) this.barDrag = null; };
+    this.stripBarEl.addEventListener('pointerup', endBar);
+    this.stripBarEl.addEventListener('pointercancel', endBar);
+    this.stripBarEl.addEventListener('click', e => e.stopPropagation());
     this.btnRevealAll.addEventListener('click', e => { e.stopPropagation(); this.revealAll(); });
     this.btnAgain.addEventListener('click', e => { e.stopPropagation(); this.newPack(); });
     this.btnCollection.addEventListener('click', e => { e.stopPropagation(); this.openCollection(); });
@@ -2469,6 +2613,10 @@ class BoosterOpener {
     this.root.removeEventListener('pointermove', this.h.move);
     this.root.removeEventListener('pointerleave', this.h.leave);
     this.root.removeEventListener('click', this.h.click);
+    this.root.removeEventListener('pointerdown', this.h.down);
+    this.root.removeEventListener('pointerup', this.h.up);
+    this.root.removeEventListener('pointercancel', this.h.up);
+    this.root.removeEventListener('wheel', this.h.wheel);
     this.root.removeEventListener('contextmenu', this.h.context);
     this.root.removeEventListener('dblclick', this.h.dbl);
     this.freePacks();
@@ -2481,9 +2629,13 @@ class BoosterOpener {
   /* ----- Loading ----- */
   /* input: one booster definition, or a list of { definition, count, cards } opened in order
      (cards: an already loaded card list for that booster).
-     assets: { wrappers: { [index]: image }, cardBack, cards } override the definitions. */
-  async load(input, assets = {}) {
+     assets: { wrappers: { [index]: image }, cardBack, cards } override the definitions.
+     options.together: every pack is shown and opened at once, and the cards are laid out in a
+     strip scrolled horizontally, sorted by the definition's "list.order" (a sealed). */
+  async load(input, assets = {}, options = {}) {
     const gen = ++this.gen;
+    this.together = !!options.together;
+    this.bulk = null;
     this.state = 'loading';
     this.tweens = [];
     this.skipping = false;
@@ -2534,6 +2686,7 @@ class BoosterOpener {
     if (this.zoomed) this.unzoom(true);
     this.clearCards(true);
     this.freePacks();
+    this.bulk = null;
     this.current = -1;
     this.geo = null;
     this.shape = null;
@@ -2627,7 +2780,7 @@ class BoosterOpener {
   }
 
   renderTray() {
-    const show = this.opts.tray !== false && (this.packs.length > 1 || this.packs.some(pk => Number.isFinite(pk.total) && pk.total > 1));
+    const show = this.opts.tray !== false && !this.together && (this.packs.length > 1 || this.packs.some(pk => Number.isFinite(pk.total) && pk.total > 1));
     this.trayEl.hidden = !show;
     this.root.classList.toggle('bo-has-tray', show);
     if (!show) return;
@@ -2686,15 +2839,38 @@ class BoosterOpener {
   }
 
   /* ----- Collection ----- */
-  /* Opened cards as TCG Arena deck entries: [{ count, id }], in the order they were first opened. */
+  /* Opened cards as TCG Arena deck entries: [{ count, id }], in the order they were first opened.
+     Cards excluded by the booster's "list.exclude" are left out. */
   getPool() {
     const counts = new Map();
-    this.collection.forEach(e => counts.set(e.card.id, (counts.get(e.card.id) || 0) + 1));
+    this.collection.forEach(e => {
+      const ex = e.list && e.list.exclude;
+      if (ex && !e.card.placeholder && ex(e.card.raw)) return;
+      counts.set(e.card.id, (counts.get(e.card.id) || 0) + 1);
+    });
     return [...counts].map(([id, count]) => ({ count, id }));
   }
 
+  /* Cards of the loaded boosters given as unlimited by their "list.unlimited", in list order. */
+  unlimitedIds() {
+    const out = [], seen = new Set();
+    this.packs.forEach(pk => {
+      const rule = pk.prepared.def.list.unlimited;
+      if (!rule) return;
+      pk.prepared.model.cards.forEach(c => { if (!seen.has(c.id) && rule(c.raw)) { seen.add(c.id); out.push(c.id); } });
+    });
+    return out;
+  }
+
+  /* Card list for TCG Arena: "* CARDID" per unlimited card, then "COUNT CARDID" per card opened. */
+  getListText() {
+    const cards = {};
+    this.getPool().forEach(e => { cards[e.id] = e.count; });
+    return cardListText(cards, this.unlimitedIds());
+  }
+
   async copyPool(btn) {
-    const text = JSON.stringify(this.getPool(), null, 2);
+    const text = this.getListText();
     let ok = true;
     try { await navigator.clipboard.writeText(text); }
     catch (e) {
@@ -2717,7 +2893,7 @@ class BoosterOpener {
   renderPile() {
     const view = this.collectionView;
     const n = view ? Math.max(0, Number(view.count()) || 0) : this.collection.length;
-    this.pileEl.hidden = n === 0 || this.opts.collection === false;
+    this.pileEl.hidden = n === 0 || this.opts.collection === false || this.together;
     if (!n) return;
     const stack = this.pileEl.querySelector('.bo-pile-stack');
     if (!stack.childElementCount) {
@@ -2736,7 +2912,7 @@ class BoosterOpener {
   }
 
   addToCollection(pulls) {
-    pulls.forEach(p => this.collection.push({ card: p.card, tier: this.model.tier(p.tier), booster: this.def.name, ratio: this.def.cardRatio }));
+    pulls.forEach(p => this.collection.push({ card: p.card, tier: p.tierInfo || this.model.tier(p.tier), booster: p.booster || this.def.name, ratio: this.def.cardRatio, list: this.def.list }));
     this.emit('collect', { booster: this.def.name, index: this.current, pulls, collection: this.collection });
     this.renderPile();
     if (this.collectionEl.classList.contains('open')) this.renderCollection();
@@ -2841,7 +3017,11 @@ class BoosterOpener {
     this.cardsEl.style.perspective = this.D + 'px';
     this.root.classList.toggle('bo-compact', this.W < 720);
     this.updatePackSize();
-    if (this.cards.length && this.layout) {
+    if (this.bulk) this.layoutBulk();
+    if (this.strip) {
+      if (this.zoomed) this.unzoom(true);
+      this.layoutStrip();
+    } else if (this.cards.length && this.layout) {
       if (this.zoomed) this.unzoom(true);
       this.layout = this.computeLayout(this.cards.length);
       this.cards.forEach((c, i) => {
@@ -2873,6 +3053,9 @@ class BoosterOpener {
   /* ----- New pack ----- */
   newPack(first = false) {
     if (!this.packs.length) return;
+    if (this.together) { this.newBulk(first); return; }
+    this.bulk = null;
+    this.hintEl.querySelector('strong').textContent = 'Click the pack to open it';
     const next = this.nextIndex();
     this.gen++;
     const gen = this.gen;
@@ -2920,6 +3103,7 @@ class BoosterOpener {
   clearCards(immediate) {
     const old = this.cards;
     this.cards = [];
+    this.clearStrip();
     this.layout = null;
     this.root.classList.remove('bo-zoomed');
     this.zoomed = null;
@@ -2965,6 +3149,7 @@ class BoosterOpener {
     this.now = ts;
     this.time += dt;
     this.runTweens();
+    this.updateStrip(dt);
     this.updateCardHover(dt);
     this.updatePack(dt);
     this.updateLights(dt);
@@ -2977,14 +3162,32 @@ class BoosterOpener {
   }
 
   updatePack(dt) {
-    const p = this.pack, t = this.time;
     this.hover.x += (this.hover.tx - this.hover.x) * (1 - Math.exp(-dt * 6));
     this.hover.y += (this.hover.ty - this.hover.y) * (1 - Math.exp(-dt * 6));
+    if (this.bulk) {
+      const kh = 1 - Math.exp(-dt * 10);
+      this.bulk.packs.forEach((b, i) => {
+        b.hov += ((i === this.bulk.hover ? 1 : 0) - b.hov) * kh;
+        const m = this.packMatrices(b.p, b.base, b.visual.shape, b.phase, b.hov);
+        b.M = m.M;
+        b.Ms = m.Ms;
+      });
+      return;
+    }
+    const m = this.packMatrices(this.pack, { x: 0, y: this.oy + this.Hc * 0.025, z: 0, roll: 0, h: this.packH || 1 }, this.shape, 0, 0);
+    this.M = m.M;
+    this.Ms = m.Ms;
+  }
+
+  /* Model matrices of a wrapper (M) and of its torn strip (Ms). base: place, roll and height of
+     the wrapper at rest; phase shifts its idle motion; hov (0..1) lifts it under the pointer. */
+  packMatrices(p, base, shape, phase, hov) {
+    const t = this.time + phase;
     const idle = 1 - p.align;
     const yaw = (this.hover.x * 0.32 + Math.sin(t * 0.55) * 0.05) * idle;
     const pitch = (this.hover.y * 0.2 + Math.sin(t * 0.8) * 0.03) * idle;
-    let roll = Math.sin(t * 0.43) * 0.02 * idle;
-    let x = 0, y = this.oy + this.Hc * 0.025 + Math.sin(t * 1.1) * 5 * idle - p.drop, z = p.lift * 60;
+    let roll = base.roll * (1 - p.align * 0.5) + Math.sin(t * 0.43) * 0.02 * idle;
+    let x = base.x, y = base.y + Math.sin(t * 1.1) * 5 * idle - p.drop - hov * 14, z = base.z + p.lift * 60 + hov * 40;
     y += (1 - p.enter) * this.H * 1.05;
     roll += (1 - p.enter) * 0.25;
     if (p.shake > 0) {
@@ -2992,26 +3195,28 @@ class BoosterOpener {
       y += (Math.random() - 0.5) * p.shake * 8;
       roll += (Math.random() - 0.5) * p.shake * 0.03;
     }
-    const s = (this.packH || 1) * (1 + p.lift * 0.04) * (1 - p.shrink);
-    this.M = M4.chain(M4.T(x, y, z), M4.RY(yaw), M4.RX(pitch), M4.RZ(roll), M4.S(s));
-    if (this.shape) {
-      const yt = this.shape.tearV - 0.5, hw = this.shape.aspect / 2;
+    const s = base.h * (1 + p.lift * 0.04) * (1 - p.shrink);
+    const M = M4.chain(M4.T(x, y, z), M4.RY(yaw), M4.RX(pitch), M4.RZ(roll), M4.S(s));
+    let Ms = null;
+    if (shape) {
+      const yt = shape.tearV - 0.5, hw = shape.aspect / 2;
       const st = p.strip;
-      this.Ms = M4.chain(
-        this.M,
+      Ms = M4.chain(
+        M,
         M4.T(hw, yt, 0),
-        M4.T(st * 0.35 * this.shape.aspect, st * 0.42 + st * st * 0.15, st * 0.25),
+        M4.T(st * 0.35 * shape.aspect, st * 0.42 + st * st * 0.15, st * 0.25),
         M4.RZ(p.peel * 0.07 + st * 1.1),
         M4.RX(-st * 0.9),
         M4.T(-hw, -yt, 0)
       );
     }
+    return { M, Ms };
   }
 
   updateAmbient(dt) {
     for (const c of this.cards) {
       if (!c.landed || c.level < 2) continue;
-      const rate = c.revealed ? (c.level === 3 ? 5 : 2) : (c.level === 3 ? 7 : 3.5);
+      const rate = (c.revealed ? (c.level === 3 ? 5 : 2) : (c.level === 3 ? 7 : 3.5)) * (this.strip && c.revealed ? 0.2 : 1);
       if (Math.random() < rate * dt) {
         const cx = this.W / 2 + c.x, cy = this.H / 2 + c.y;
         const w = c.w * c.s * (c.zf || 1), h = c.h * c.s * (c.zf || 1);
@@ -3050,7 +3255,8 @@ class BoosterOpener {
     gl.useProgram(bg.p);
     gl.uniform2f(bg.u.uRes, this.glCanvas.width, this.glCanvas.height);
     gl.uniform1f(bg.u.uTime, this.time);
-    gl.uniform1f(bg.u.uCharge, Math.max(p.charge, p.bgGlow));
+    const charge = this.bulk ? this.bulk.packs.reduce((m, b) => Math.max(m, b.p.charge, b.p.bgGlow), 0) : Math.max(p.charge, p.bgGlow);
+    gl.uniform1f(bg.u.uCharge, charge);
     gl.uniform1f(bg.u.uBackdrop, this.backdrop.k);
     gl.uniform1f(bg.u.uOpaque, this.opts.transparent ? 0 : 1);
     gl.uniform3fv(bg.u.uGlow, glow);
@@ -3069,7 +3275,12 @@ class BoosterOpener {
     gl.uniform3fv(bg.u.uRayC, this.rayC);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!this.geo || !this.M || this.state === 'finished' || (p.dissolve >= 1 && p.stripDissolve >= 1)) return;
+    if (this.state === 'finished') return;
+    const items = this.bulk
+      ? this.bulk.packs.map(b => ({ p: b.p, M: b.M, Ms: b.Ms, v: b.visual, w: b.def.wrapper, glow: b.glow }))
+      : [{ p, M: this.M, Ms: this.Ms, v: { shape: this.shape, tex: this.packTex, backTex: this.backTex, geo: this.geo }, w: this.def && this.def.wrapper, glow }];
+    const live = items.filter(it => it.M && it.v.geo && it.v.shape && it.w && !(it.p.dissolve >= 1 && it.p.stripDissolve >= 1));
+    if (!live.length) return;
 
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -3077,62 +3288,81 @@ class BoosterOpener {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     if (this.aa) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     const pr = this.packProg, u = pr.u;
-    const w = this.def.wrapper;
     gl.useProgram(pr.p);
     gl.uniformMatrix4fv(u.uPV, false, this.PV);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.packTex);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.backTex || this.packTex);
     gl.uniform1i(u.uTex, 0);
     gl.uniform1i(u.uBackTex, 1);
-    gl.uniform1f(u.uHasBack, this.backTex ? 1 : 0);
-    gl.uniform1f(u.uTearV, this.shape.tearV);
+    gl.uniform1f(u.uTime, this.time);
+    gl.uniform1f(u.uCrinkle, 0.6);
+    gl.uniform1f(u.uA2C, this.aa ? 1 : 0);
+    gl.uniform3f(u.uCam, 0, 0, this.D);
+    gl.uniform3f(u.uLight, -0.4 + this.hover.x * 0.55, 0.55 - this.hover.y * 0.4, 1.0);
+    live.forEach(it => this.drawWrapper(gl, u, it));
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    gl.bindVertexArray(null);
+  }
+
+  /* One wrapper and its torn strip. it: { p (pack state), M, Ms, v (visual), w (wrapper settings), glow }. */
+  drawWrapper(gl, u, it) {
+    const { p, v, w } = it;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, v.tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, v.backTex || v.tex);
+    gl.uniform1f(u.uHasBack, v.backTex ? 1 : 0);
+    gl.uniform1f(u.uTearV, v.shape.tearV);
     gl.uniform1f(u.uTearProg, p.tearProg);
     gl.uniform1f(u.uCharge, p.charge);
     gl.uniform1f(u.uInner, p.inner);
-    gl.uniform1f(u.uTime, this.time);
     gl.uniform1f(u.uRidges, w.ridges);
-    gl.uniform1f(u.uAspect, this.shape.aspect);
-    gl.uniform1f(u.uCrinkle, 0.6);
-    gl.uniform1f(u.uA2C, this.aa ? 1 : 0);
+    gl.uniform1f(u.uAspect, v.shape.aspect);
     gl.uniform2f(u.uCrimp, w.crimp.bottom, w.crimp.top);
-    gl.uniform3f(u.uCam, 0, 0, this.D);
-    gl.uniform3f(u.uLight, -0.4 + this.hover.x * 0.55, 0.55 - this.hover.y * 0.4, 1.0);
-    gl.uniform3fv(u.uGlow, glow);
-    for (const mesh of [this.geo.front, this.geo.back]) {
+    gl.uniform3fv(u.uGlow, it.glow);
+    for (const mesh of [v.geo.front, v.geo.back]) {
       gl.bindVertexArray(mesh.vao);
       gl.uniform1f(u.uIsBack, mesh.isBack);
       if (p.dissolve < 1) {
-        gl.uniformMatrix4fv(u.uModel, false, this.M);
+        gl.uniformMatrix4fv(u.uModel, false, it.M);
         gl.uniform1f(u.uPart, 1);
         gl.uniform1f(u.uDissolve, p.dissolve);
         gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
       }
-      if (p.stripDissolve < 1) {
-        gl.uniformMatrix4fv(u.uModel, false, this.Ms);
+      if (p.stripDissolve < 1 && it.Ms) {
+        gl.uniformMatrix4fv(u.uModel, false, it.Ms);
         gl.uniform1f(u.uPart, 2);
         gl.uniform1f(u.uDissolve, p.stripDissolve);
         gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
       }
     }
-    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    gl.bindVertexArray(null);
   }
 
   /* ----- Wrapper interaction ----- */
-  packScreenQuad() {
-    if (!this.shape || !this.M) return null;
-    const a = this.shape.aspect / 2;
-    return [[-a, -0.5, 0], [a, -0.5, 0], [a, 0.5, 0], [-a, 0.5, 0]].map(p => this.project(M4.xf(this.M, p)));
+  packScreenQuad(M = this.M, shape = this.shape) {
+    if (!shape || !M) return null;
+    const a = shape.aspect / 2;
+    return [[-a, -0.5, 0], [a, -0.5, 0], [a, 0.5, 0], [-a, 0.5, 0]].map(p => this.project(M4.xf(M, p)));
   }
-  hitPack(x, y) {
-    const q = this.packScreenQuad();
-    if (!q) return false;
+  static inQuad(q, x, y) {
     let inside = false;
     for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
       const [xi, yi] = q[i], [xj, yj] = q[j];
       if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
     }
     return inside;
+  }
+  hitPack(x, y) {
+    if (this.bulk) return this.bulkPackAt(x, y) >= 0;
+    const q = this.packScreenQuad();
+    return !!q && BoosterOpener.inQuad(q, x, y);
+  }
+  /* Index of the wrapper of the "together" opening under a point (the frontmost one), or -1. */
+  bulkPackAt(x, y) {
+    const B = this.bulk ? this.bulk.packs : [];
+    for (let i = B.length - 1; i >= 0; i--) {
+      const b = B[i];
+      if (b.p.dissolve >= 1) continue;
+      const q = this.packScreenQuad(b.M, b.visual.shape);
+      if (q && BoosterOpener.inQuad(q, x, y)) return i;
+    }
+    return -1;
   }
   localPoint(e) {
     const r = this.root.getBoundingClientRect();
@@ -3141,7 +3371,7 @@ class BoosterOpener {
 
   /* Elements drawn over the cards (tray, pile, HUD, collection) keep their own pointer events. */
   overUi(target) {
-    return !!(target && target.closest && target.closest('.bo-tray, .bo-pile, .bo-hud button, .bo-collection, .bo-msg'));
+    return !!(target && target.closest && target.closest('.bo-tray, .bo-pile, .bo-hud button, .bo-collection, .bo-msg, .bo-strip-bar'));
   }
 
   /* Card under a point of the scene. Cards are hit-tested on their place in the layout, not on
@@ -3166,9 +3396,12 @@ class BoosterOpener {
   }
 
   onPointerMove(e) {
+    if (this.dragMove(e)) return;
     const [x, y] = this.localPoint(e);
+    this.pointer = this.overUi(e.target) ? null : [x, y];
     this.hover.tx = clamp((x - this.W / 2) / (this.W / 2), -1, 1);
     this.hover.ty = clamp((y - this.H / 2) / (this.H / 2), -1, 1);
+    if (this.bulk) this.bulk.hover = this.state === 'idle' && !this.overUi(e.target) ? this.bulkPackAt(x, y) : -1;
     const c = this.overUi(e.target) ? null : this.cardAt(x, y);
     const hoverable = c && c.el.classList.contains('interactive') ? c : null;
     this.setHoverCard(hoverable ? hoverable.el : null);
@@ -3177,6 +3410,7 @@ class BoosterOpener {
   }
 
   onClick(e) {
+    if (this.dragged) { this.dragged = false; return; }
     if (this.overUi(e.target)) return;
     if (this.state === 'opening') { this.skipOpening(); return; }
     if (this.zoomed) { this.unzoom(); return; }
@@ -3196,6 +3430,15 @@ class BoosterOpener {
     const tag = (e.target && e.target.tagName) || '';
     if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(tag) || e.target.isContentEditable) return;
     if (this.collectionEl.classList.contains('open')) return;
+    if (this.strip && !this.zoomed && /^(ArrowLeft|ArrowRight|PageUp|PageDown|Home|End)$/.test(e.code)) {
+      e.preventDefault();
+      const page = this.W * 0.8;
+      const st = this.strip;
+      if (e.code === 'Home') this.scrollStrip(-st.max);
+      else if (e.code === 'End') this.scrollStrip(st.max);
+      else this.scrollStrip((e.code === 'ArrowLeft' || e.code === 'PageUp' ? -1 : 1) * (e.code.startsWith('Page') ? page : page / 3));
+      return;
+    }
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
       if (this.state === 'idle') this.open();
@@ -3212,6 +3455,7 @@ class BoosterOpener {
 
   /* ----- Opening sequence ----- */
   async open() {
+    if (this.bulk) return this.openBulk();
     if (this.state !== 'idle' || !this.geo) return;
     const gen = this.gen;
     const p = this.pack;
@@ -3290,26 +3534,24 @@ class BoosterOpener {
     else this.autoReveal();
   }
 
-  openingScreen() {
-    const s = this.shape;
+  openingScreen(M = this.M, s = this.shape, p = this.pack) {
     const [u0, u1] = s.extentAt(s.tearV);
-    const c = this.project(M4.xf(this.M, s.point((u0 + u1) / 2, s.tearV)));
-    const l = this.project(M4.xf(this.M, s.point(u0 + 0.02, s.tearV)));
-    const r = this.project(M4.xf(this.M, s.point(u1 - 0.02, s.tearV)));
-    return { x: c[0], y: c[1], width: Math.hypot(r[0] - l[0], r[1] - l[1]), z: this.pack.lift * 60 };
+    const c = this.project(M4.xf(M, s.point((u0 + u1) / 2, s.tearV)));
+    const l = this.project(M4.xf(M, s.point(u0 + 0.02, s.tearV)));
+    const r = this.project(M4.xf(M, s.point(u1 - 0.02, s.tearV)));
+    return { x: c[0], y: c[1], width: Math.hypot(r[0] - l[0], r[1] - l[1]), z: p.lift * 60 };
   }
 
-  emitEdgeSpark(glow) {
-    const q = this.packScreenQuad();
+  emitEdgeSpark(glow, M = this.M, shape = this.shape) {
+    const q = this.packScreenQuad(M, shape);
     if (!q) return;
     const i = Math.random() * 4 | 0, a = q[i], b = q[(i + 1) % 4], t = Math.random();
     const x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t);
     const cx = (q[0][0] + q[2][0]) / 2, cy = (q[0][1] + q[2][1]) / 2;
     this.fx.burst(x, y, { count: 1, color: mixRgb(glow, [1, 1, 1], Math.random() * 0.5), speed: [40, 160], angle: Math.atan2(y - cy, x - cx), spread: 0.4, life: [0.4, 0.9], size: [6, 14], gravity: -40, drag: 1.5, stars: 0.4 });
   }
-  emitTearFront(glow, k) {
-    const s = this.shape;
-    const pt = this.project(M4.xf(this.M, s.point(clamp(k, 0.02, 0.98), s.tearV)));
+  emitTearFront(glow, k, M = this.M, s = this.shape) {
+    const pt = this.project(M4.xf(M, s.point(clamp(k, 0.02, 0.98), s.tearV)));
     this.fx.burst(pt[0], pt[1], { count: 4, colors: [glow, [1, 1, 1]], speed: [80, 360], angle: -Math.PI / 2 - 0.3, spread: 1.2, life: [0.3, 0.8], size: [5, 14], gravity: 500, drag: 1.2, stars: 0.5 });
   }
   emitEmbers(glow) {
@@ -3458,28 +3700,33 @@ class BoosterOpener {
       p.isNew = !!(view && view.isNew && !p.card.placeholder && !seen.has(id) && view.isNew(id));
       seen.add(id);
     });
-    const backCanvas = this.prepared.cardBack.canvas;
     this.cards = this.pulls.map((pull, i) => {
-      const tier = this.model.tier(pull.tier);
-      const el = document.createElement('div');
-      el.className = `bo-card g${tier.glow}`;
-      el.style.setProperty('--rc', tier.color);
-      el.style.setProperty('--rc-rgb', tier.rgb.map(v => Math.round(v * 255)).join(','));
-      el.setAttribute('aria-label', `${pull.card.name} · ${this.tierLabel(tier, pull.card)}`);
-      el.innerHTML = this.cardHtml(pull, tier);
-      const cv = el.querySelector('.bo-back-canvas');
-      if (cv && backCanvas) { cv.width = backCanvas.width; cv.height = backCanvas.height; cv.getContext('2d').drawImage(backCanvas, 0, 0); }
-      const c = {
-        pull, el, inner: el.querySelector('.bo-card-inner'), tiltEl: el.querySelector('.bo-card-tilt'), tier, level: tier.glow, rgb: tier.rgb,
-        x: 0, y: 0, z: 0, s: 1, rz: 0, rx: 0, landed: false, revealed: false, flipping: false, index: i,
-        hv: 0, hs: 1, hdx: 0, hdy: 0, hf: 1, pop: 0, tilt: { x: 0, y: 0, tx: 0, ty: 0 }, tfm: '', zBase: n - i + 10, zNow: n - i + 10
-      };
-      el.__card = c;
-      el.style.zIndex = String(c.zBase);
+      const c = this.makeCard(pull, this.model.tier(pull.tier), i, n);
       this.applyLayoutSize(c, i);
-      this.cardsEl.appendChild(el);
       return c;
     });
+  }
+
+  /* Card element (face down, hidden until it is dealt) and its animation state. */
+  makeCard(pull, tier, i, n) {
+    const backCanvas = this.prepared.cardBack.canvas;
+    const el = document.createElement('div');
+    el.className = `bo-card g${tier.glow}`;
+    el.style.setProperty('--rc', tier.color);
+    el.style.setProperty('--rc-rgb', tier.rgb.map(v => Math.round(v * 255)).join(','));
+    el.setAttribute('aria-label', `${pull.card.name} · ${this.tierLabel(tier, pull.card)}`);
+    el.innerHTML = this.cardHtml(pull, tier);
+    const cv = el.querySelector('.bo-back-canvas');
+    if (cv && backCanvas) { cv.width = backCanvas.width; cv.height = backCanvas.height; cv.getContext('2d').drawImage(backCanvas, 0, 0); }
+    const c = {
+      pull, el, inner: el.querySelector('.bo-card-inner'), tiltEl: el.querySelector('.bo-card-tilt'), tier, level: tier.glow, rgb: tier.rgb,
+      x: 0, y: 0, z: 0, s: 1, rz: 0, rx: 0, landed: false, revealed: false, flipping: false, index: i,
+      hv: 0, hs: 1, hdx: 0, hdy: 0, hf: 1, pop: 0, tilt: { x: 0, y: 0, tx: 0, ty: 0 }, tfm: '', zBase: n - i + 10, zNow: n - i + 10
+    };
+    el.__card = c;
+    el.style.zIndex = String(c.zBase);
+    this.cardsEl.appendChild(el);
+    return c;
   }
 
   applyCard(c) {
@@ -3531,19 +3778,22 @@ class BoosterOpener {
         c.rz = lerp(srz, 0, u) + Math.sin(Math.PI * u) * swirl;
         c.rx = Math.sin(Math.PI * u) * 16;
         this.applyCard(c);
-      }, Ease.outCubic, delay).then(() => {
-        c.x = c.tx; c.y = c.ty; c.z = 0; c.s = 1; c.rz = 0; c.rx = 0;
-        this.applyCard(c);
-        c.landed = true;
-        c.el.style.zIndex = String(i + 1);
-        c.el.classList.add('landed', 'interactive');
-        if (this.def.reveal === 'auto' && c.level < 2 && !this.skipping) this.revealLater(c, 70);
-        if (c.level >= 2 && !this.skipping) {
-          this.fx.burst(this.W / 2 + c.x, this.H / 2 + c.y, { count: 10 + c.level * 6, color: c.rgb, speed: [40, 160], spread: Math.PI, life: [0.4, 0.9], size: [6, 14], area: [c.w, c.h], gravity: -30, stars: 0.6 });
-        }
-      });
+      }, Ease.outCubic, delay).then(() => this.landCard(c));
     });
     await Promise.all(jobs);
+  }
+
+  /* A dealt card reaches its place: it can be hovered, low tiers turn face up ("auto"). */
+  landCard(c) {
+    c.x = c.tx; c.y = c.ty; c.z = 0; c.s = 1; c.rz = 0; c.rx = 0;
+    this.applyCard(c);
+    c.landed = true;
+    c.el.style.zIndex = String(c.index + 1);
+    c.el.classList.add('landed', 'interactive');
+    if (this.def.reveal === 'auto' && c.level < 2 && !this.skipping) this.revealLater(c, 70);
+    if (c.level >= 2 && !this.skipping) {
+      this.fx.burst(this.W / 2 + c.x, this.H / 2 + c.y, { count: 10 + c.level * 6, color: c.rgb, speed: [40, 160], spread: Math.PI, life: [0.4, 0.9], size: [6, 14], area: [c.w, c.h], gravity: -30, stars: 0.6 });
+    }
   }
 
   revealLater(c, ms) {
@@ -3556,12 +3806,13 @@ class BoosterOpener {
   autoReveal() {
     if (this.def.reveal === 'auto') {
       const rest = this.cards.filter(c => !c.revealed && !c.flipping).sort((a, b) => a.tier.index - b.tier.index || a.index - b.index);
+      const many = !!this.strip;
       let t = 150, prevHigh = false;
       rest.forEach(c => {
         const high = c.level >= 2;
-        if (high && !prevHigh) t += 550;
+        if (high && !prevHigh) t += many ? 350 : 550;
         this.revealLater(c, t);
-        t += high ? 800 : 90;
+        t += high ? (many ? (c.level >= 3 ? 650 : 280) : 800) : (many ? 15 : 90);
         prevHigh = high;
       });
     }
@@ -3577,7 +3828,7 @@ class BoosterOpener {
         return;
       }
       this.cards.forEach(c => { c.collected = true; });
-      this.addToCollection(this.pulls);
+      this.addToCollection(this.cards.map(c => c.pull));
       this.state = 'done';
       this.updateHud();
       this.emit('complete', { booster: this.def.name, index: this.current, pulls: this.pulls });
@@ -3618,6 +3869,381 @@ class BoosterOpener {
     if (!c.revealed) { this.reveal(c); return; }
     if (this.state === 'picking') { this.toggleSelect(c); return; }
     this.zoom(c);
+  }
+
+  /* ----- Every pack at once ("together") ----- */
+  /* Shows every remaining pack of every booster, each with its pulls already rolled. */
+  newBulk(first) {
+    this.gen++;
+    const gen = this.gen;
+    this.tweens = [];
+    this.skipping = false;
+    if (this.zoomed) this.unzoom(true);
+    const leaving = this.cards;
+    this.cards = [];
+    this.layout = null;
+    this.selection.clear();
+    this.root.classList.remove('bo-zoomed', 'bo-picking');
+    this.cardsEl.style.clipPath = '';
+    this.dismissCards(leaving);
+    this.clearStrip();
+    this.pack = this.freshPack();
+    const order = [];
+    this.packs.forEach((pk, i) => { const n = Number.isFinite(pk.remaining) ? pk.remaining : 1; for (let k = 0; k < n; k++) order.push(i); });
+    if (!order.length) { this.bulk = null; this.finish(); return; }
+    this.selectPack(order[0]);
+    const packs = order.map((entry, k) => {
+      const pk = this.packs[entry];
+      const model = pk.prepared.model, def = pk.prepared.def;
+      const pulls = model.roll();
+      let best = model.tiers[0];
+      pulls.forEach(pl => {
+        pl.tierInfo = model.tier(pl.tier);
+        pl.pack = k;
+        pl.booster = def.name;
+        pl.hidden = !!(def.list.exclude && !pl.card.placeholder && def.list.exclude(pl.card.raw));
+        if (!pl.hidden && pl.tierInfo.index > best.index) best = pl.tierInfo;
+        if (pl.card.image) { const im = new Image(); im.src = pl.card.image; }
+      });
+      return {
+        entry, def, visual: pk.visual, pulls, p: this.freshPack(), M: null, Ms: null, base: null, phase: k * 1.7, hov: 0,
+        glow: best.glow > 0 ? best.rgb : [0.78, 0.86, 1], level: best.glow
+      };
+    });
+    this.bulk = { packs, hover: -1 };
+    this.pulls = packs.flatMap(b => b.pulls);
+    const top = packs.reduce((m, b) => (b.level > m.level ? b : m), packs[0]);
+    this.glowRgb = top.glow;
+    this.bestLevel = top.level;
+    this.layoutBulk();
+    this.hintEl.querySelector('strong').textContent = packs.length > 1 ? 'Click the packs to open them' : 'Click the pack to open it';
+    this.state = 'entering';
+    this.updateHud();
+    if (!first) this.sfx.play('enter');
+    const delay = first || !leaving.length ? 0 : 220;
+    const step = Math.min(90, 700 / packs.length);
+    Promise.all(packs.map((b, k) => {
+      b.p.enter = 0;
+      return this.tween(first ? 900 : 760, t => { b.p.enter = t; }, Ease.outBack, delay + k * step);
+    })).then(() => {
+      if (gen !== this.gen) return;
+      this.state = 'idle';
+      this.hintEl.classList.remove('hidden');
+      this.updateHud();
+    });
+  }
+
+  /* Places the packs side by side, slightly fanned, in one to three rows. */
+  layoutBulk() {
+    const B = this.bulk && this.bulk.packs;
+    if (!B || !B.length) return;
+    const n = B.length;
+    const aspect = B[0].visual.shape.aspect;
+    const rows = n <= 8 ? 1 : n <= 18 ? 2 : 3;
+    const perRow = Math.ceil(n / rows);
+    const step = 0.62, rowStep = 0.6;
+    const byW = (this.W * 0.9) / (aspect * (1 + (perRow - 1) * step));
+    const byH = (this.Hc * (rows > 1 ? 0.68 : 0.74)) / (1 + (rows - 1) * rowStep);
+    const h = Math.max(40, Math.min(byW, byH, this.Hc * 0.52));
+    const y0 = this.oy + this.Hc * 0.02 - (rows - 1) * h * rowStep / 2;
+    B.forEach((b, k) => {
+      const r = Math.floor(k / perRow), j = k % perRow;
+      const cnt = Math.min(perRow, n - r * perRow);
+      const off = j - (cnt - 1) / 2;
+      b.base = { x: off * h * aspect * step, y: y0 + r * h * rowStep + off * off * h * 0.012, z: k * 3, roll: off * 0.045, h };
+    });
+  }
+
+  async openBulk() {
+    if (this.state !== 'idle' || !this.bulk) return;
+    const gen = this.gen;
+    const B = this.bulk.packs;
+    const n = B.length;
+    this.state = 'opening';
+    this.bulk.hover = -1;
+    this.packs.forEach(pk => { pk.remaining = 0; });
+    this.root.style.cursor = '';
+    this.hintEl.classList.add('hidden');
+    this.updateHud();
+    const fxk = clamp(1.8 / Math.sqrt(n), 0.25, 1);
+    this.buildStrip();
+    this.sfx.play('charge');
+    await this.tween(760, (k, raw) => {
+      B.forEach(b => {
+        b.p.align = k;
+        b.p.charge = raw * 0.9;
+        b.p.shake = raw * raw * (0.45 + b.level * 0.12);
+        b.p.lift = k;
+        b.p.shrink = 0.06 * k;
+        if (Math.random() < raw * 0.8 * fxk) this.emitEdgeSpark(b.glow, b.M, b.visual.shape);
+      });
+    }, Ease.inOutCubic);
+    if (gen !== this.gen) return;
+    const step = clamp(1100 / n, 45, 150);
+    this.dealt = 0;
+    await Promise.all(B.map((b, k) => this.burstBulkPack(b, k, k * step, fxk, gen)));
+    if (gen !== this.gen) return;
+    const skipped = this.skipping;
+    this.skipping = false;
+    this.state = 'reveal';
+    this.root.classList.add('bo-strip-ready');
+    this.updateHud();
+    this.emit('opened', { booster: this.def.name, index: this.current, pulls: this.pulls });
+    if (skipped && this.def.reveal === 'auto') this.revealAll(true);
+    else this.autoReveal();
+  }
+
+  /* One pack of the "together" opening tears, bursts and sends its cards to the strip. */
+  async burstBulkPack(b, k, delay, fxk, gen) {
+    const p = b.p, shape = b.visual.shape;
+    if (delay) await this.wait(delay);
+    if (gen !== this.gen) return;
+    if (k < 4) this.sfx.play('tear');
+    await this.tween(340, kk => {
+      p.tearProg = kk * 1.08;
+      p.peel = kk;
+      p.shake = 0.3;
+      if (Math.random() < fxk) this.emitTearFront(b.glow, Math.min(1, kk * 1.08), b.M, shape);
+    }, Ease.inQuad);
+    if (gen !== this.gen) return;
+    p.shake = 0;
+    if (k < 3 || b.level >= 2) this.sfx.play('burst');
+    const o = this.openingScreen(b.M, shape, p);
+    this.addLight(o.x, o.y, b.glow, { peak: 0.7 + b.level * 0.1, dur: 2.2, len: this.H * 0.4, dir: Math.PI / 2, cone: 1.25 });
+    this.fx.flash(b.glow, 0.3 + b.level * 0.06, 0.9, o.x, o.y, Math.max(60, o.width * 1.6));
+    this.fx.burst(o.x, o.y, { count: Math.round((40 + b.level * 22) * fxk), colors: [b.glow, mixRgb(b.glow, [1, 1, 1], 0.6), [1, 1, 1]], speed: [140, 520], angle: -Math.PI / 2, spread: 1.2, life: [0.5, 1.3], size: [5, 14], area: [o.width * 0.9, 6], gravity: 380, drag: 1.4, stars: 0.3 });
+    this.shake(3 + b.level * 1.5);
+    p.inner = 1;
+    p.bgGlow = 1;
+    this.tween(1000, (kk, raw) => { p.strip = kk; p.stripDissolve = clamp((raw - 0.3) / 0.7, 0, 1); }, Ease.outCubic);
+    this.tween(1800, kk => { p.charge = 0.9 * (1 - kk); p.bgGlow = 1 - kk; }, Ease.outQuad);
+    this.tween(800, kk => { p.dissolve = kk; p.inner = 1 - kk; }, Ease.inQuad, 220);
+    await this.launchCards(k, o);
+  }
+
+  /* Cards of pack k leave its opening and fly to their place in the strip. */
+  launchCards(k, o) {
+    const cards = this.cards.filter(c => c.pull.pack === k);
+    const z = o.z;
+    const [cx, cy] = this.screenToCss(o.x, o.y, z);
+    const inW = o.width * 0.8 * (this.D - z) / this.D;
+    return Promise.all(cards.map((c, j) => {
+      const s0 = inW / c.w;
+      const sx = cx + rand(-4, 4), sy = cy + inW / this.def.cardRatio * 0.25, srz = rand(-6, 6);
+      const swirl = (j % 2 ? -1 : 1) * rand(6, 14);
+      const delay = j * 24;
+      if (!this.skipping && ++this.dealt % 3 === 0) setTimeout(() => this.sfx.play('deal'), delay);
+      return this.tween(680, u => {
+        if (c.el.style.visibility !== 'visible') c.el.style.visibility = 'visible';
+        const mx = lerp(sx, c.tx, 0.5), my = Math.min(sy, c.ty) - 80 - Math.abs(c.tx - sx) * 0.1;
+        const a = (1 - u) * (1 - u), bb = 2 * (1 - u) * u, d = u * u;
+        c.x = a * sx + bb * mx + d * c.tx;
+        c.y = a * sy + bb * my + d * c.ty;
+        c.z = lerp(z, 0, u) + Math.sin(Math.PI * u) * 140;
+        c.s = lerp(s0, 1, u);
+        c.rz = lerp(srz, 0, u) + Math.sin(Math.PI * u) * swirl;
+        c.rx = Math.sin(Math.PI * u) * 18;
+        this.applyCard(c);
+      }, Ease.outCubic, delay).then(() => this.landCard(c));
+    }));
+  }
+
+  tierTitle(t) {
+    return /\{[^}]+\}/.test(t.label) ? t.key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, ch => ch.toUpperCase()) : String(t.label);
+  }
+
+  /* Cards of the "together" opening, sorted by "list.order" and grouped by its first criterion
+     (cards excluded by "list.exclude" are not shown). */
+  buildStrip() {
+    this.clearCards(true);
+    const rules = this.def.list;
+    const items = this.pulls.filter(pl => !pl.hidden).map(pl => ({ pull: pl, card: pl.card, tier: pl.tierInfo }));
+    items.sort((a, b) => compareListItems(a, b, rules.order));
+    const n = items.length;
+    this.cards = items.map((it, i) => this.makeCard(it.pull, it.tier, i, n));
+    const crit = rules.order[0];
+    const groups = [];
+    items.forEach((it, i) => {
+      const v = crit ? listValue(it, crit) : '';
+      const key = crit && crit.field === 'tier' ? `tier:${v}` : normKey(String(v ?? ''));
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) {
+        g = { key, label: crit && crit.field === 'tier' ? this.tierTitle(it.tier) : String(v ?? ''), color: it.tier.color, first: i, count: 0, x: 0 };
+        groups.push(g);
+      }
+      g.count++;
+    });
+    const labels = groups.map(g => {
+      const el = document.createElement('div');
+      el.className = 'bo-strip-label';
+      el.style.setProperty('--rc', g.color);
+      el.innerHTML = `<i></i>${esc(g.label || 'Other')}<span>${g.count}</span>`;
+      this.cardsEl.appendChild(el);
+      return el;
+    });
+    this.strip = { x: 0, target: 0, v: 0, max: 0, offset: 0, base: [], groups, labels, labelY: 0 };
+    this.layoutStrip();
+  }
+
+  /* Rows of cards filled column by column, a gap between groups; as many rows as fit cards
+     about 210 pixels high (170 on small screens). */
+  layoutStrip() {
+    const st = this.strip;
+    if (!st) return;
+    const W = this.W, H = this.Hc, ratio = this.def.cardRatio;
+    const compact = this.root.classList.contains('bo-compact');
+    const padX = compact ? 16 : 40;
+    const top = Math.max(16, H * 0.035) + 26;
+    const bottom = compact ? 108 : 118;
+    const gap = clamp(W * 0.009, 6, 14);
+    const availH = Math.max(60, H - top - bottom);
+    const rows = clamp(Math.round(availH / (compact ? 170 : 210)), 1, 4);
+    const w = Math.max(30, Math.min(((availH - (rows - 1) * gap) / rows) * ratio, compact ? 200 : 250));
+    const h = w / ratio;
+    const groupGap = Math.max(28, gap * 3);
+    const y0 = top + (availH - (rows * h + (rows - 1) * gap)) / 2;
+    const base = [];
+    let x = 0;
+    st.groups.forEach((g, gi) => {
+      const cols = Math.ceil(g.count / rows);
+      g.x = x;
+      for (let j = 0; j < g.count; j++) {
+        const col = Math.floor(j / rows), row = j % rows;
+        base[g.first + j] = [x + col * (w + gap) + w / 2, y0 + row * (h + gap) + h / 2];
+      }
+      g.w = cols * (w + gap) - gap;
+      x += g.w + (gi < st.groups.length - 1 ? groupGap : 0);
+    });
+    const view = W - 2 * padX;
+    st.offset = x <= view ? (W - x) / 2 : padX;
+    st.max = Math.max(0, x - view);
+    st.contentW = x;
+    st.base = base;
+    st.labelY = y0 - 24;
+    st.target = clamp(st.target, 0, st.max);
+    st.x = clamp(st.x, 0, st.max);
+    this.layout = { w, h, gap, rowGap: gap, pos: base.map(() => [0, 0]) };
+    this.cards.forEach(c => { c.w = w; c.h = h; c.zf = 1; this.applyCardSize(c); });
+    this.stripBarEl.hidden = !(st.max > 0);
+    this.applyStripScroll();
+  }
+
+  /* Moves the strip to its scroll position: cards at rest follow it, flying cards aim at it. */
+  applyStripScroll() {
+    const st = this.strip;
+    if (!st) return;
+    const sx = st.offset - st.x - this.W / 2, sy = -this.Hc / 2 + this.oy;
+    this.cards.forEach((c, i) => {
+      const b = st.base[i];
+      if (!b) return;
+      c.tx = b[0] + sx;
+      c.ty = b[1] + sy;
+      this.layout.pos[i][0] = c.tx;
+      this.layout.pos[i][1] = c.ty;
+      if (c.landed && c !== this.zoomed && (c.zf || 1) === 1) { c.x = c.tx; c.y = c.ty; this.applyCard(c); }
+    });
+    if (this.pointer && !(this.drag && this.drag.active) && !this.zoomed) {
+      const c = this.cardAt(this.pointer[0], this.pointer[1]);
+      this.setHoverCard(c && c.el.classList.contains('interactive') ? c.el : null);
+    }
+    const hovered = this.hoverCard && this.hoverCard.__card;
+    if (hovered && this.cards.includes(hovered)) this.hoverGeometry(hovered);
+    const edge = this.root.classList.contains('bo-compact') ? 16 : 40;
+    st.labels.forEach((el, gi) => {
+      const g = st.groups[gi];
+      const x0 = g.x + st.offset - st.x;
+      const lw = el.__w || (el.__w = el.offsetWidth);
+      const x = Math.min(Math.max(x0, edge), x0 + g.w - lw);
+      el.style.transform = `translate(${Math.max(x0, x).toFixed(1)}px,${(st.labelY + this.inset).toFixed(1)}px)`;
+    });
+    if (st.max > 0) {
+      const bw = this.stripBarEl.clientWidth || 1;
+      const tw = Math.max(28, bw * (this.W - 2 * (st.offset)) / st.contentW);
+      this.stripThumbEl.style.width = `${Math.min(bw, tw).toFixed(1)}px`;
+      this.stripThumbEl.style.transform = `translateX(${((bw - Math.min(bw, tw)) * (st.x / st.max)).toFixed(1)}px)`;
+    }
+  }
+
+  /* Eases the strip toward its target position; a flick keeps it moving for a moment. */
+  updateStrip(dt) {
+    const st = this.strip;
+    if (!st || (this.drag && this.drag.active)) return;
+    if (st.v) {
+      st.target = clamp(st.target + st.v * dt, 0, st.max);
+      st.v *= Math.exp(-dt * 4);
+      if (Math.abs(st.v) < 8 || st.target === 0 || st.target === st.max) st.v = 0;
+    }
+    const d = st.target - st.x;
+    if (!d) return;
+    st.x = Math.abs(d) < 0.4 ? st.target : st.x + d * (1 - Math.exp(-dt * 14));
+    this.applyStripScroll();
+  }
+
+  scrollStrip(dx) {
+    const st = this.strip;
+    if (!st || !st.max) return;
+    st.v = 0;
+    st.target = clamp(st.target + dx, 0, st.max);
+  }
+
+  scrollToBar(clientX) {
+    const st = this.strip;
+    if (!st || !st.max) return;
+    const r = this.stripBarEl.getBoundingClientRect();
+    const tw = this.stripThumbEl.getBoundingClientRect().width;
+    st.v = 0;
+    st.target = st.x = clamp((clientX - r.left - tw / 2) / Math.max(1, r.width - tw), 0, 1) * st.max;
+    this.applyStripScroll();
+  }
+
+  clearStrip() {
+    if (this.strip) this.strip.labels.forEach(el => el.remove());
+    this.strip = null;
+    this.drag = null;
+    if (this.stripBarEl) this.stripBarEl.hidden = true;
+    this.root.classList.remove('bo-strip-ready');
+  }
+
+  onWheel(e) {
+    const st = this.strip;
+    if (!st || !st.max || this.zoomed || this.collectionEl.classList.contains('open')) return;
+    e.preventDefault();
+    const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? this.W : 1;
+    this.scrollStrip((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * k);
+  }
+
+  /* Dragging the table scrolls the strip; a drag is not a click. */
+  onPointerDown(e) {
+    const st = this.strip;
+    if (!st || !st.max || this.zoomed || this.overUi(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    this.drag = { id: e.pointerId, x0: e.clientX, sx0: st.x, active: false, samples: [[performance.now(), e.clientX]] };
+  }
+  dragMove(e) {
+    const d = this.drag, st = this.strip;
+    if (!d || !st || e.pointerId !== d.id) return false;
+    const dx = e.clientX - d.x0;
+    if (!d.active && Math.abs(dx) > 6) {
+      d.active = true;
+      try { this.root.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      this.setHoverCard(null);
+    }
+    if (!d.active) return false;
+    st.v = 0;
+    st.x = st.target = clamp(d.sx0 - dx, 0, st.max);
+    d.samples.push([performance.now(), e.clientX]);
+    if (d.samples.length > 6) d.samples.shift();
+    this.applyStripScroll();
+    return true;
+  }
+  onPointerUp(e) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.drag = null;
+    if (!d.active) return;
+    this.dragged = true;
+    const [t0, x0] = d.samples[0], now = performance.now();
+    const last = d.samples[d.samples.length - 1];
+    if (this.strip && now - last[0] < 80 && last[0] > t0) this.strip.v = -(last[1] - x0) / ((last[0] - t0) / 1000) * 0.9;
   }
 
   /* ----- Picks (draft-style selection) ----- */
@@ -3788,11 +4414,13 @@ class BoosterOpener {
     this.btnConfirm.disabled = this.selection.size !== need;
     this.btnConfirm.textContent = need > 1 ? `Confirm picks (${this.selection.size}/${need})` : 'Confirm pick';
     this.btnAgain.hidden = !(s === 'done' && more && !picksMode);
-    this.btnCollection.hidden = this.collectionView
+    this.btnCollection.hidden = this.together || (this.collectionView
       ? !(s === 'done' || s === 'finished')
-      : !(((s === 'done' && !more) || s === 'finished') && this.collection.length > 0);
+      : !(((s === 'done' && !more) || s === 'finished') && this.collection.length > 0));
+    this.btnCopyList.hidden = !(this.together && (s === 'done' || s === 'finished') && this.collection.length > 0);
     let text = '';
     if (picking) text = need > 1 ? `Choose ${need} cards` : 'Choose a card';
+    else if (this.together && s === 'done' && this.cards.length) text = `${this.cards.length.toLocaleString('en-US')} cards`;
     else if ((s === 'done' && !more) || s === 'finished') text = 'All packs opened';
     this.hudText.textContent = text;
     this.hudText.hidden = !text;
@@ -4108,6 +4736,13 @@ const MTG_GAME = {
       rare: { label: 'Rare', color: '#f0c247', glow: 2, where: { Rarity: 'Rare' } },
       mythic: { label: 'Mythic rare', color: '#ff6a2b', glow: 3, where: { Rarity: 'Mythic' } }
     },
+    list: {
+      unlimited: { 'Card type': { startsWith: 'Basic' } },
+      order: [
+        { field: 'Rarity', values: ['Mythic', 'Rare', 'Uncommon', 'Common'] },
+        { field: 'name' }
+      ]
+    },
     pools: {
       common: { where: { Rarity: 'Common', $not: { 'Card type': { startsWith: 'Basic' } } } },
       uncommon: { where: { Rarity: 'Uncommon' }, fallback: 'common' },
@@ -4224,12 +4859,14 @@ const RIFTBOUND_SETS = [
 /* Every set: 7 commons, 3 uncommons, 1 foil of any rarity, 2 rares or better, 1 rune or token.
    Rare slots: Epic about 1 pack in 4, alternate art about 2 per box of 24, overnumbered about 1
    per 3 boxes, signature about 1 overnumbered in 10. The runes of Origins fill the rune slot of
-   every set. */
+   every set. Card lists leave tokens out and give the basic runes as unlimited; a draft takes
+   the rune or token out of each pack (13 cards drafted per pack). */
 const RIFTBOUND_GAME = {
   id: 'riftbound',
   name: 'Riftbound',
   game: 'https://russeus.github.io/RB-TCG-Arena/Riftbound-Game.json',
   sealed: { boosters: 6 },
+  draft: { boosters: 3, remove: { slots: ['Rune or token'] } },
   wrapper: '',
   booster: {
     reveal: 'auto',
@@ -4241,6 +4878,14 @@ const RIFTBOUND_GAME = {
       rare: { label: 'Rare', color: '#c98bbb', glow: 2, where: { Rarity: 'Rare' } },
       epic: { label: 'Epic', color: '#e08f52', glow: 3, where: { Rarity: 'Epic' } },
       showcase: { label: '{Variant}', color: '#e6c24a', glow: 3, where: { Rarity: 'Showcase' } }
+    },
+    list: {
+      exclude: { Variant: 'Token' },
+      unlimited: { Variant: 'Rune' },
+      order: [
+        { field: 'Rarity', values: ['Showcase', 'Epic', 'Rare', 'Uncommon', 'Common'] },
+        { field: 'name' }
+      ]
     },
     pools: {
       common: { where: { Rarity: 'Common', Variant: { exists: false } } },
@@ -4288,8 +4933,11 @@ function deepMerge(a, b) {
 
 /* Session file for a sealed: the game's shared booster keys at the root, one entry per
    chosen booster with its layout, its cards and its wrapper. */
-function sealedDefinition(game, picked) {
-  const doc = deepMerge({ name: `${game.name} · Sealed`, game: game.game }, game.booster || {});
+/* mode: 'sealed' or 'draft'; game[mode].remove takes slots or cards out of the boosters. */
+function sealedDefinition(game, picked, mode = 'sealed') {
+  const doc = deepMerge({ name: `${game.name} · ${mode === 'draft' ? 'Draft' : 'Sealed'}`, game: game.game }, game.booster || {});
+  const rules = isObj(game[mode]) ? game[mode] : {};
+  if (isObj(rules.remove)) doc.remove = clone(rules.remove);
   doc.boosters = picked.map(({ product, count }) => {
     const tpl = (game.templates || {})[product.template] || {};
     const entry = { name: product.name, count };
@@ -4522,8 +5170,11 @@ function collectionStats(rec) {
 }
 
 /* Collection file, for exports and the cloud: the cards as TCG Arena deck entries
-   [{ count, id }], one entry per line. */
-function collectionFile(game, rec) {
+   [{ count, id }], one entry per line. list: { cards, unlimited } as card lists give them
+   (excluded and unlimited cards left out of "cards", unlimited cards in "unlimited"). */
+function collectionFile(game, rec, list = null) {
+  const cards = list ? list.cards : rec.cards;
+  const unlimited = list ? list.unlimited : [];
   const head = JSON.stringify({
     format: 'tcg-arena-collection',
     version: 1,
@@ -4533,9 +5184,10 @@ function collectionFile(game, rec) {
     updatedAt: new Date(rec.updatedAt || Date.now()).toISOString(),
     boostersOpened: rec.packs,
     opened: rec.opened,
-    recent: rec.recent
+    recent: rec.recent,
+    ...(unlimited.length ? { unlimited } : {})
   }, null, 2);
-  const lines = Object.entries(rec.cards).map(([id, count]) => `    ${JSON.stringify({ count, id })}`);
+  const lines = Object.entries(cards).map(([id, count]) => `    ${JSON.stringify({ count, id })}`);
   return `${head.slice(0, -2)},\n  "cards": [\n${lines.join(',\n')}\n  ]\n}\n`;
 }
 
@@ -4571,12 +5223,8 @@ function collectionData(data) {
   };
 }
 
-/* Card list as TCG Arena reads it: one "COUNT CARDID" line per card. */
-function cardListText(cards) {
-  return Object.entries(cards).map(([id, count]) => `${count} ${id}`).join('\n');
-}
-
-/* Reads a collection file (JSON), or a card list of "COUNT CARDID" lines. */
+/* Reads a collection file (JSON), or a card list of "COUNT CARDID" lines. "* CARDID" lines
+   (cards always available) are skipped: a collection does not count them. */
 function parseCollectionFile(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { data = null; }
@@ -4586,6 +5234,7 @@ function parseCollectionFile(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
+    if (/^\*\s+\S/.test(line)) continue;
     const m = /^(\d+)\s+(\S.*)$/.exec(line);
     if (!m) throw new Error(`Line ${i + 1} is not "COUNT CARDID": this file is neither a collection file nor a card list.`);
     entries.push({ count: Number(m[1]), id: m[2] });
@@ -4881,7 +5530,8 @@ class CollectionStore {
      GET  {endpoint}/v1/c/{publicId}/{game}.json
          200: the collection file, ETag: "<revision>". 404: nothing saved yet.
      GET  {endpoint}/v1/c/{publicId}/{game}.txt
-         200: its card list, one "COUNT CARDID" line per card (the address given to TCG Arena).
+         200: its card list (the address given to TCG Arena): one "* CARDID" line per card of the
+         file's "unlimited" array, then one "COUNT CARDID" line per entry of "cards".
      PUT  {endpoint}/v1/c/{publicId}/{game}.json
          Authorization: Bearer <player ID>
          If-Match: "<revision>" to replace that revision, If-None-Match: * to create the file.
@@ -4906,6 +5556,7 @@ const CLOUD = {
 const CLOUD_RULES = {
   maxBytes: 1000000,
   maxEntries: 50000,
+  maxUnlimited: 1000,
   maxIdLength: 64,
   newIdsPerDay: 3,
   writesPerMinute: 20
@@ -4934,6 +5585,10 @@ function collectionFileError(data, game) {
     if (!Number.isInteger(e.count) || e.count < 1 || e.count > MAX_COPIES) return 'invalid count';
   }
   if (!Number.isInteger(data.boostersOpened) || data.boostersOpened < 0) return 'invalid booster count';
+  if (data.unlimited != null) {
+    if (!Array.isArray(data.unlimited) || data.unlimited.length > CLOUD_RULES.maxUnlimited) return 'too many unlimited cards';
+    if (data.unlimited.some(id => typeof id !== 'string' || !id || id.length > CLOUD_RULES.maxIdLength)) return 'invalid card id';
+  }
   return '';
 }
 
@@ -5556,7 +6211,8 @@ const TEMPLATES = {
         cur = await store.get(user, game.id);
       }
       let rev;
-      try { rev = await cloud.put(await publicFor(user), game.id, user, collectionFile(game, cur), cur.sync.rev); }
+      const file = collectionFile(game, cur, await listFor(game, cur));
+      try { rev = await cloud.put(await publicFor(user), game.id, user, file, cur.sync.rev); }
       catch (e) {
         if (e.status === 412) { await pullInto(game, user); continue; }
         if (e.status === 403 && user === sync.user) {
@@ -5898,7 +6554,7 @@ const TEMPLATES = {
         const byKey = new Map(def.tiers.map(t => [t.key, t]));
         const holder = { tiers: def.tiers };
         list.forEach((c, i) => { c.order = i; c.tier = byKey.get(BoosterModel.prototype.tierForCard.call(holder, c)); });
-        return { list, byId: new Map(list.map(c => [c.id, c])), tiers: def.tiers, ratio: def.cardRatio, members: new Map() };
+        return { game, list, byId: new Map(list.map(c => [c.id, c])), tiers: def.tiers, ratio: def.cardRatio, members: new Map() };
       })();
       cardIndexes.set(game.id, job);
       job.catch(() => cardIndexes.delete(game.id));
@@ -5923,8 +6579,24 @@ const TEMPLATES = {
     }
     return idx;
   }
-  /* Cards of a booster, in list order (computed once per booster). */
-  function productCards(idx, product) {
+  /* Card list rules of a game ("list" of its booster): excluded and unlimited cards. */
+  const listRules = new Map();
+  function listRulesOf(game) {
+    if (!listRules.has(game.id)) {
+      let rules;
+      try { rules = compileListRules((game.booster || {}).list); } catch (e) { rules = compileListRules(null); }
+      listRules.set(game.id, rules);
+    }
+    return listRules.get(game.id);
+  }
+  /* True for a card a collection counts: neither excluded nor unlimited. */
+  function collectible(game, raw) {
+    const r = listRulesOf(game);
+    return !(r.exclude && r.exclude(raw)) && !(r.unlimited && r.unlimited(raw));
+  }
+
+  /* Every card of a booster, in list order (computed once per booster). */
+  function productMembers(idx, product) {
     if (!idx.members.has(product.id)) {
       const spec = product.definition && isObj(product.definition.cards) ? product.definition.cards : {};
       let where;
@@ -5932,6 +6604,37 @@ const TEMPLATES = {
       idx.members.set(product.id, idx.list.filter(c => where(c.raw)));
     }
     return idx.members.get(product.id);
+  }
+  /* Cards of a booster that a collection counts. */
+  function productCards(idx, product) {
+    const key = `listed:${product.id}`;
+    if (!idx.members.has(key)) idx.members.set(key, productMembers(idx, product).filter(c => collectible(idx.game, c.raw)));
+    return idx.members.get(key);
+  }
+
+  /* A collection as card lists give it: { cards (excluded and unlimited cards left out),
+     unlimited (ids of the unlimited cards of the boosters opened) }. */
+  async function listFor(game, rec) {
+    const rules = listRulesOf(game);
+    if (!rules.exclude && !rules.unlimited) return { cards: rec.cards, unlimited: [] };
+    let idx;
+    try { idx = await cardIndex(game); } catch (e) { return { cards: rec.cards, unlimited: [] }; }
+    const cards = {};
+    for (const [id, n] of Object.entries(rec.cards)) {
+      const c = idx.byId.get(id);
+      if (!c || collectible(game, c.raw)) cards[id] = n;
+    }
+    const unlimited = [];
+    if (rules.unlimited) {
+      const seen = new Set();
+      for (const product of game.products || []) {
+        if (!rec.opened[product.id]) continue;
+        for (const c of productMembers(idx, product)) {
+          if (!seen.has(c.id) && rules.unlimited(c.raw)) { seen.add(c.id); unlimited.push(c.id); }
+        }
+      }
+    }
+    return { cards, unlimited };
   }
 
   /* Cards of an opened pack: shown at once, then saved. The save re-reads the stored record,
@@ -5941,7 +6644,7 @@ const TEMPLATES = {
     const game = col.game;
     if (!game || !col.rec || game !== app.game) return;
     const rank = p => (opener.model && p.tier ? opener.model.tier(p.tier).index : 0);
-    const ids = pulls.filter(p => p.card && !p.card.placeholder).sort((a, b) => rank(b) - rank(a)).map(p => String(p.card.id));
+    const ids = pulls.filter(p => p.card && !p.card.placeholder && collectible(game, p.card.raw)).sort((a, b) => rank(b) - rank(a)).map(p => String(p.card.id));
     if (!ids.length) return;
     const user = sync.user;
     const counts = {};
@@ -6184,7 +6887,8 @@ const TEMPLATES = {
   async function exportCollection() {
     const game = col.game;
     if (!game || !col.rec) return;
-    downloadText(`collection-${game.id}-${new Date().toISOString().slice(0, 10)}.json`, collectionFile(game, col.rec));
+    const rec = col.rec;
+    downloadText(`collection-${game.id}-${new Date().toISOString().slice(0, 10)}.json`, collectionFile(game, rec, await listFor(game, rec)));
     try {
       const user = sync.user;
       adopt(game, user, await store.update(user, game.id, r => { r.exportedAt = Date.now(); r.packsAtExport = r.packs; return r; }, { snapshot: 'none' }));
@@ -6204,9 +6908,10 @@ const TEMPLATES = {
   async function copyCardList() {
     const rec = currentRec();
     if (!rec) return;
-    const n = Object.keys(rec.cards).length;
-    const ok = await copyText(cardListText(rec.cards));
-    toast(ok ? `Card list copied: ${plural(n, 'line')}, one "COUNT CARDID" per card.` : "Couldn't copy the card list.", ok ? 'info' : 'error');
+    const list = await listFor(app.game, rec);
+    const n = Object.keys(list.cards).length + list.unlimited.length;
+    const ok = await copyText(cardListText(list.cards, list.unlimited));
+    toast(ok ? `Card list copied: ${plural(n, 'line')} for TCG Arena.` : "Couldn't copy the card list.", ok ? 'info' : 'error');
   }
 
   async function importCollection(file) {
@@ -6599,7 +7304,7 @@ const TEMPLATES = {
     try {
       if (saved) await loadCollection(app.game);
       opener.setCollectionView(saved ? savedCollectionView : null);
-      app.prepared = await opener.load(defs.map(d => ({ definition: d, count: d.count })), app.overrides);
+      app.prepared = await opener.load(defs.map(d => ({ definition: d, count: d.count })), app.overrides, { together: app.mode === 'sealed' && !app.custom });
       app.inspect = clamp(app.inspect, 0, app.prepared.length - 1);
       const multi = app.prepared.length > 1;
       showMessages(app.prepared.flatMap(p => p.messages.map(m => ({ level: m.level, text: multi ? `${p.def.name}: ${m.text}` : m.text }))));
