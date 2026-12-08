@@ -427,7 +427,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .col-stats span{font-size:11.5px;font-weight:600;color:var(--tx3)}
 .col-empty{margin:0;padding:18px 12px;text-align:center;font-size:13px;line-height:1.5;color:var(--tx2);background:var(--app-bg);border-radius:var(--r)}
 .col-sub{margin-bottom:-6px;font-size:12px;font-weight:700;color:var(--tx3)}
-.col-latest{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.col-latest{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 10px}
 .col-save{flex:1;display:flex;align-items:flex-start;gap:9px;min-width:0;font-size:12.5px;line-height:1.4;color:var(--tx2)}
 .col-save .mk{margin-top:5px}
 .col-save b{font-weight:600;color:#fff}
@@ -533,7 +533,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
   .id-lbl{display:none}
   #idChip{font-size:0}
   #idChip::after{content:attr(data-short) '…';font-size:12.5px}
-  .col-latest{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .col-latest{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 6px}
   .cv-head{padding:10px 10px 10px 14px}
   .cv-body{padding:16px 12px 48px}
   .cv-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"search missing" "product product" "tier sort"}
@@ -600,19 +600,19 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
     <div class="scr-in mid">
       <div class="scr-h"><h1 id="modesTitle"></h1><p>Choose a mode</p></div>
       <div class="modes">
-        <button type="button" class="mode-card" data-mode="sealed">
-          <span class="mode-art"><i></i><i></i><i></i></span>
-          <span class="mode-tag">Solo</span>
-          <h2>Sealed</h2>
-          <p>Open a set of boosters and build a deck with the cards you get.</p>
-          <span class="mode-meta" id="sealedMeta"></span>
-        </button>
         <button type="button" class="mode-card" data-mode="collection">
           <span class="mode-art collection"><i></i><i></i><i class="e"></i><i></i><i class="e"></i><i></i><i class="e"></i><i class="e"></i></span>
           <span class="mode-tag">Solo</span>
           <h2>Collection</h2>
           <p>Start with no cards and open the boosters you want. Every card goes into your collection, saved under your ID.</p>
           <span class="mode-meta" id="collectionMeta"></span>
+        </button>
+        <button type="button" class="mode-card" data-mode="sealed">
+          <span class="mode-art"><i></i><i></i><i></i></span>
+          <span class="mode-tag">Solo</span>
+          <h2>Sealed</h2>
+          <p>Open a set of boosters and build a deck with the cards you get.</p>
+          <span class="mode-meta" id="sealedMeta"></span>
         </button>
         <button type="button" class="mode-card" data-mode="draft" disabled>
           <span class="mode-art draft"><i></i><i></i><i></i></span>
@@ -1114,6 +1114,9 @@ function compileExtraFields(spec) {
        { "field", "values", "desc" }: field is "tier", "name", "id", "number" or a field of the
        card; values lists that field's values in order (other values come after them); desc
        reverses the order. Default: highest tier first, then by name. */
+/* Longest automatic reveal after the cards have landed: one pack, and every pack at once. */
+const REVEAL_MAX_MS = { single: 2000, together: 3500 };
+
 const DEFAULT_LIST_ORDER = [{ field: 'tier', values: null, desc: true }, { field: 'name', values: null, desc: false }];
 function compileListRules(spec) {
   if (spec != null && !isObj(spec)) throw new Error('"list" must be an object such as { "exclude": { … }, "unlimited": { … }, "order": [ … ] }.');
@@ -2074,7 +2077,7 @@ const PACK_FS = `#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec3 vT; in vec3 vB;
 uniform sampler2D uTex, uBackTex;
-uniform float uHasBack, uIsBack, uPart, uTearV, uTearProg, uCharge, uInner, uDissolve, uTime, uRidges, uAspect, uCrinkle, uA2C;
+uniform float uHasBack, uIsBack, uPart, uTearV, uTearProg, uCharge, uInner, uDissolve, uTime, uRidges, uAspect, uCrinkle, uA2C, uSoft;
 uniform vec2 uCrimp;
 uniform vec3 uCam, uLight, uGlow;
 out vec4 outColor;
@@ -2136,10 +2139,10 @@ void main(){
     float spec = pow(ndh, 60.0) * 0.38 + pow(ndh, 12.0) * 0.1;
     float fres = pow(1.0 - ndv, 4.0);
     vec3 ir = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + ndv * 1.4 + vUv.y * 0.8 + uTime * 0.02));
-    col = base * (0.6 + 0.5 * ndl);
+    col = base * (0.6 + 0.5 * ndl) * (1.0 - 0.35 * uCharge * (1.0 - uSoft));
     col += mix(vec3(1.0), ir, 0.5) * spec;
     col += fres * 0.25 * mix(vec3(0.7, 0.82, 1.0), uGlow, uCharge);
-    col += uGlow * uCharge * (0.02 + 0.4 * fres);
+    col += uGlow * uCharge * (0.02 + 0.4 * fres) * uSoft;
   } else {
     col = vec3(0.06, 0.065, 0.08) * (0.5 + 0.5 * ndl) + uGlow * uInner * 0.6;
   }
@@ -2148,8 +2151,8 @@ void main(){
   float on = (1.0 - smoothstep(uTearProg - 0.05, uTearProg, vUv.x)) * step(0.0001, uTearProg);
   float core = exp(-pow(d / 0.0055, 2.0));
   float halo = exp(-pow(d / 0.04, 2.0));
-  col += (uGlow * 1.5 + vec3(1.0)) * core * on + uGlow * halo * 0.8 * on * (1.0 - uInner * 0.4);
-  col += (uGlow * 2.2 + vec3(0.6)) * edge;
+  col += ((uGlow * 1.5 + vec3(1.0)) * core * on + uGlow * halo * 0.8 * on * (1.0 - uInner * 0.4)) * mix(0.55, 1.0, uSoft);
+  col += (uGlow * 2.2 + vec3(0.6)) * edge * mix(0.5, 1.0, uSoft);
 
   outColor = vec4(col, cov);
 }`;
@@ -2396,6 +2399,25 @@ class Sfx {
       this.noise(t, 0.35, { f0: 400, f1: 1800, q: 0.7, gain: 0.06, attack: 0.15 });
     }
   }
+}
+
+/* Strength of the opening light on a wrapper, 0.3 to 1: pale wrappers get less, so the glow
+   does not wash them out to white. */
+function softGlowFor(image) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 36;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, 24, 36);
+    const d = ctx.getImageData(0, 0, 24, 36).data;
+    let sum = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      n++;
+    }
+    return clamp(1.4 - 1.2 * (n ? sum / n : 0.5), 0.3, 1);
+  } catch (e) { return 1; }
 }
 
 /* Number of packs of a booster: a whole number (default 1), or "unlimited". */
@@ -2710,7 +2732,7 @@ class BoosterOpener {
 
   createPackVisual(p) {
     const shape = buildPackShape(p.wrapper, p.def.wrapper);
-    const v = { shape, info: p.wrapper, tex: null, backTex: null, geo: null };
+    const v = { shape, info: p.wrapper, tex: null, backTex: null, geo: null, soft: softGlowFor(p.wrapper.texture) };
     const gl = this.gl;
     if (gl) {
       v.tex = createTexture(gl, p.wrapper.texture);
@@ -2739,6 +2761,7 @@ class BoosterOpener {
     this.def = pk.prepared.def;
     this.model = pk.prepared.model;
     const v = pk.visual;
+    this.soft = v.soft;
     this.packInfo = v.info;
     this.shape = v.shape;
     this.packTex = v.tex;
@@ -3184,10 +3207,11 @@ class BoosterOpener {
   packMatrices(p, base, shape, phase, hov) {
     const t = this.time + phase;
     const idle = 1 - p.align;
-    const yaw = (this.hover.x * 0.32 + Math.sin(t * 0.55) * 0.05) * idle;
-    const pitch = (this.hover.y * 0.2 + Math.sin(t * 0.8) * 0.03) * idle;
+    const sway = this.bulk ? 0.35 : 1;
+    const yaw = (this.hover.x * 0.32 + Math.sin(t * 0.55) * 0.05) * idle * sway;
+    const pitch = (this.hover.y * 0.2 + Math.sin(t * 0.8) * 0.03) * idle * sway;
     let roll = base.roll * (1 - p.align * 0.5) + Math.sin(t * 0.43) * 0.02 * idle;
-    let x = base.x, y = base.y + Math.sin(t * 1.1) * 5 * idle - p.drop - hov * 14, z = base.z + p.lift * 60 + hov * 40;
+    let x = base.x, y = base.y + Math.sin(t * 1.1) * 5 * idle - p.drop + hov * base.h * 0.04, z = base.z + p.lift * 60;
     y += (1 - p.enter) * this.H * 1.05;
     roll += (1 - p.enter) * 0.25;
     if (p.shake > 0) {
@@ -3255,7 +3279,9 @@ class BoosterOpener {
     gl.useProgram(bg.p);
     gl.uniform2f(bg.u.uRes, this.glCanvas.width, this.glCanvas.height);
     gl.uniform1f(bg.u.uTime, this.time);
-    const charge = this.bulk ? this.bulk.packs.reduce((m, b) => Math.max(m, b.p.charge, b.p.bgGlow), 0) : Math.max(p.charge, p.bgGlow);
+    const charge = this.bulk
+      ? this.bulk.packs.reduce((m, b) => Math.max(m, Math.max(b.p.charge, b.p.bgGlow) * b.visual.soft), 0)
+      : Math.max(p.charge, p.bgGlow) * (this.soft ?? 1);
     gl.uniform1f(bg.u.uCharge, charge);
     gl.uniform1f(bg.u.uBackdrop, this.backdrop.k);
     gl.uniform1f(bg.u.uOpaque, this.opts.transparent ? 0 : 1);
@@ -3277,8 +3303,8 @@ class BoosterOpener {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.state === 'finished') return;
     const items = this.bulk
-      ? this.bulk.packs.map(b => ({ p: b.p, M: b.M, Ms: b.Ms, v: b.visual, w: b.def.wrapper, glow: b.glow }))
-      : [{ p, M: this.M, Ms: this.Ms, v: { shape: this.shape, tex: this.packTex, backTex: this.backTex, geo: this.geo }, w: this.def && this.def.wrapper, glow }];
+      ? this.bulk.packs.map(b => ({ p: b.p, M: b.M, Ms: b.Ms, v: b.visual, w: b.def.wrapper, glow: b.glow, soft: b.visual.soft }))
+      : [{ p, M: this.M, Ms: this.Ms, v: { shape: this.shape, tex: this.packTex, backTex: this.backTex, geo: this.geo }, w: this.def && this.def.wrapper, glow, soft: this.soft ?? 1 }];
     const live = items.filter(it => it.M && it.v.geo && it.v.shape && it.w && !(it.p.dissolve >= 1 && it.p.stripDissolve >= 1));
     if (!live.length) return;
 
@@ -3316,6 +3342,7 @@ class BoosterOpener {
     gl.uniform1f(u.uAspect, v.shape.aspect);
     gl.uniform2f(u.uCrimp, w.crimp.bottom, w.crimp.top);
     gl.uniform3fv(u.uGlow, it.glow);
+    gl.uniform1f(u.uSoft, it.soft);
     for (const mesh of [v.geo.front, v.geo.back]) {
       gl.bindVertexArray(mesh.vao);
       gl.uniform1f(u.uIsBack, mesh.isBack);
@@ -3468,16 +3495,18 @@ class BoosterOpener {
     const glow = this.glowRgb;
     const lvl = this.bestLevel;
 
+    /* World y points up. The pack goes down while it charges: its tear line ends at 60% of the
+       height (its bottom then leaves the screen), or higher when the cards rising from the
+       tear would not fit under the top inset. */
     const shrink = 0.12;
     const zoomK = this.D / (this.D - 60);
-    const packH1 = this.packH * 1.04 * (1 - shrink) * zoomK;
+    const packHw = this.packH * 1.04 * (1 - shrink);
+    const packH1 = packHw * zoomK;
     const ext = this.shape.extentAt(this.shape.tearV);
     const cardH1 = 0.84 * (ext[1] - ext[0]) * this.shape.aspect * packH1 / this.def.cardRatio;
-    const tearY0 = (this.oy + this.Hc * 0.025) * zoomK + (this.shape.tearV - 0.5) * packH1;
-    const tearMax = this.H / 2 - cardH1 - 34 - this.Hc * 0.05;
-    const tearMin = -this.H / 2 + this.inset + cardH1 * 1.08 + 40;
-    let drop = Math.max(0, (tearY0 - tearMax) / zoomK);
-    if (!drop && tearY0 < tearMin) drop = Math.max((tearY0 - tearMin) / zoomK, (tearY0 - tearMax) / zoomK);
+    const baseY = this.oy + this.Hc * 0.025;
+    const tearScreen = Math.min(this.H * 0.6, Math.max(this.inset + cardH1 * 1.08 + 40, this.H * 0.4));
+    const drop = baseY + (this.shape.tearV - 0.5) * packHw - (this.H / 2 - tearScreen) / zoomK;
     this.sfx.play('charge');
     await this.tween(880, (k, raw) => {
       p.align = k;
@@ -3502,8 +3531,9 @@ class BoosterOpener {
     p.shake = 0;
     this.sfx.play('burst');
     const o = this.openingScreen();
-    this.addLight(o.x, o.y, glow, { peak: 0.95 + lvl * 0.1, dur: 2.8, len: this.H * 0.5, dir: Math.PI / 2, cone: 1.25 });
-    this.fx.flash(glow, 0.55, 1.1, o.x, o.y, Math.max(this.W, this.H) * 0.35);
+    const soft = this.soft ?? 1;
+    this.addLight(o.x, o.y, glow, { peak: (0.95 + lvl * 0.1) * soft, dur: 2.8, len: this.H * 0.5, dir: Math.PI / 2, cone: 1.25 });
+    this.fx.flash(glow, 0.55 * soft, 1.1, o.x, o.y, Math.max(this.W, this.H) * 0.35);
     this.fx.burst(o.x, o.y, { count: 60 + lvl * 25, colors: [glow, mixRgb(glow, [1, 1, 1], 0.6), [1, 1, 1]], speed: [160, 640], angle: -Math.PI / 2, spread: 1.2, life: [0.6, 1.5], size: [5, 16], area: [o.width * 0.9, 6], gravity: 380, drag: 1.4, stars: 0.3 });
     this.shake(6 + lvl * 3);
     p.inner = 1;
@@ -3518,11 +3548,14 @@ class BoosterOpener {
     if (gen !== this.gen) return;
 
     this.cardsEl.style.clipPath = '';
-    this.tween(900, (k) => {
+    const dropNow = p.drop;
+    const sinkTo = baseY + (this.H / 2 + packH1 * 0.1) / zoomK;
+    if (sinkTo > dropNow) this.tween(1000, k => { p.drop = lerp(dropNow, sinkTo, k); }, Ease.inOutCubic);
+    this.tween(1000, (k) => {
       p.dissolve = k;
       p.inner = 1 - k;
       if (Math.random() < 0.9) this.emitEmbers(glow);
-    }, Ease.inQuad);
+    }, Ease.inQuad, 150);
     await this.dealCards();
     if (gen !== this.gen) return;
     const skipped = this.skipping;
@@ -3628,13 +3661,24 @@ class BoosterOpener {
     const minW = this.opts.hoverWidth || 280, m = 10;
     const tray = !this.trayEl.hidden, compact = this.root.classList.contains('bo-compact');
     const left = tray && !compact ? 104 : m, top = this.inset + (tray && compact ? 80 : m);
-    const maxS = Math.max(1, Math.min((this.H - top - m) / c.h, (this.W - left - m) / c.w));
+    const bottom = this.bottomZone() + m;
+    const maxS = Math.max(1, Math.min((this.H - top - bottom) / c.h, (this.W - left - m) / c.w));
     const s = Math.min(maxS, Math.max(1.15, minW / c.w));
     const hw = c.w * s / 2, hh = c.h * s / 2;
     const fit = (v, lo, hi) => (lo > hi ? 0 : clamp(v, lo, hi));
     c.hs = s;
     c.hdx = fit(c.tx, -this.W / 2 + left + hw, this.W / 2 - m - hw) - c.tx;
-    c.hdy = fit(c.ty, -this.H / 2 + top + hh, this.H / 2 - m - hh) - c.ty;
+    c.hdy = fit(c.ty, -this.H / 2 + top + hh, this.H / 2 - bottom - hh) - c.ty;
+  }
+
+  /* Height kept free at the bottom of the table: the HUD buttons and the strip scroll bar. */
+  bottomZone() {
+    const r = this.root.getBoundingClientRect();
+    let y = r.bottom;
+    const hud = this.hudEl && this.hudEl.getBoundingClientRect();
+    if (hud && hud.height && [...this.hudEl.querySelectorAll('button')].some(b => !b.hidden)) y = Math.min(y, hud.top);
+    if (this.strip && this.strip.max > 0 && !this.stripBarEl.hidden) y = Math.min(y, this.stripBarEl.getBoundingClientRect().top - 9);
+    return Math.max(0, r.bottom - y);
   }
 
   /* Hover, tilt and reveal "pop" are animated here, every frame, toward their targets. */
@@ -3645,6 +3689,7 @@ class BoosterOpener {
     for (const c of this.cards) {
       const zoomed = c === this.zoomed;
       const target = c === hovered && !zoomed ? 1 : 0;
+      if (!target && !zoomed && c.hv === 0 && c.tilt.x === 0 && c.tilt.y === 0 && !c.pop && c.hf === 1 && c.zNow === (c.zHold || c.zBase)) continue;
       c.hv += (target - c.hv) * kh;
       if (Math.abs(target - c.hv) < 0.003) c.hv = target;
       const t = c.tilt, live = c === hovered || zoomed;
@@ -3656,7 +3701,7 @@ class BoosterOpener {
       const tf = `translate3d(${(c.hdx * c.hv).toFixed(2)}px,${(c.hdy * c.hv).toFixed(2)}px,0) rotateX(${t.x.toFixed(2)}deg) rotateY(${t.y.toFixed(2)}deg)`;
       if (tf !== c.tfm) { c.tiltEl.style.transform = tf; c.tfm = tf; }
       if (!zoomed) {
-        const z = c === hovered ? 900 : c.hv > 0.02 ? 880 : c.zBase;
+        const z = c.zHold ? Math.max(c.zHold, c === hovered ? 900 : 0) : c === hovered ? 900 : c.hv > 0.02 ? 880 : c.zBase;
         if (z !== c.zNow) { c.el.style.zIndex = String(z); c.zNow = z; }
       }
     }
@@ -3767,7 +3812,7 @@ class BoosterOpener {
       const sx = c.x, sy = c.y, sz = c.z, ss = c.s, srz = c.rz;
       const mx = lerp(sx, c.tx, 0.5), my = Math.min(sy, c.ty) - 60 - Math.abs(c.tx - sx) * 0.12;
       const swirl = (i % 2 ? -1 : 1) * rand(6, 14);
-      const delay = 120 + i * 75;
+      const delay = 100 + i * 50;
       if (!this.skipping) setTimeout(() => this.sfx.play('deal'), delay);
       return this.tween(620, (u) => {
         const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, d = u * u;
@@ -3807,14 +3852,19 @@ class BoosterOpener {
     if (this.def.reveal === 'auto') {
       const rest = this.cards.filter(c => !c.revealed && !c.flipping).sort((a, b) => a.tier.index - b.tier.index || a.index - b.index);
       const many = !!this.strip;
-      let t = 150, prevHigh = false;
+      const times = [];
+      let t = 100, prevHigh = false;
       rest.forEach(c => {
         const high = c.level >= 2;
-        if (high && !prevHigh) t += many ? 350 : 550;
-        this.revealLater(c, t);
-        t += high ? (many ? (c.level >= 3 ? 650 : 280) : 800) : (many ? 15 : 90);
+        if (high && !prevHigh) t += many ? 300 : 260;
+        times.push(t);
+        t += high ? (c.level >= 3 ? 600 : (many ? 260 : 420)) : (many ? 12 : 50);
         prevHigh = high;
       });
+      const last = times.length ? times[times.length - 1] : 0;
+      const cap = many ? REVEAL_MAX_MS.together : REVEAL_MAX_MS.single;
+      const k = last > cap ? cap / last : 1;
+      rest.forEach((c, i) => this.revealLater(c, times[i] * k));
     }
     this.checkDone();
   }
@@ -3933,24 +3983,36 @@ class BoosterOpener {
     });
   }
 
-  /* Places the packs side by side, slightly fanned, in one to three rows. */
+  /* Places the packs in rows, fanned out like a hand of cards (wider at the top), never
+     overlapping: the row count giving the largest packs wins. */
   layoutBulk() {
     const B = this.bulk && this.bulk.packs;
     if (!B || !B.length) return;
     const n = B.length;
-    const aspect = B[0].visual.shape.aspect;
-    const rows = n <= 8 ? 1 : n <= 18 ? 2 : 3;
-    const perRow = Math.ceil(n / rows);
-    const step = 0.62, rowStep = 0.6;
-    const byW = (this.W * 0.9) / (aspect * (1 + (perRow - 1) * step));
-    const byH = (this.Hc * (rows > 1 ? 0.68 : 0.74)) / (1 + (rows - 1) * rowStep);
-    const h = Math.max(40, Math.min(byW, byH, this.Hc * 0.52));
-    const y0 = this.oy + this.Hc * 0.02 - (rows - 1) * h * rowStep / 2;
+    const aspect = Math.max(...B.map(b => b.visual.shape.aspect));
+    const gap = 0.09, fan = 0.035, arc = 0.012;
+    const sizeFor = rows => {
+      const perRow = Math.ceil(n / rows);
+      const half = (perRow - 1) / 2;
+      const tilt = Math.sin(half * fan);
+      const slotW = aspect + gap + fan * 1.3;
+      const rowH = 1 + gap + half * half * arc + tilt * aspect;
+      const byW = (this.W * 0.92) / (perRow * slotW + tilt);
+      const byH = (this.Hc * 0.8) / rows / rowH;
+      return { rows, perRow, slotW, rowH, h: Math.min(byW, byH, this.Hc * 0.5) };
+    };
+    let best = sizeFor(1);
+    for (let rows = 2; rows <= Math.min(5, n); rows++) {
+      const t = sizeFor(rows);
+      if (t.h > best.h * 1.02) best = t;
+    }
+    const h = Math.max(30, best.h);
+    const y0 = -this.oy + (best.rows - 1) * h * best.rowH / 2;
     B.forEach((b, k) => {
-      const r = Math.floor(k / perRow), j = k % perRow;
-      const cnt = Math.min(perRow, n - r * perRow);
+      const r = Math.floor(k / best.perRow), j = k % best.perRow;
+      const cnt = Math.min(best.perRow, n - r * best.perRow);
       const off = j - (cnt - 1) / 2;
-      b.base = { x: off * h * aspect * step, y: y0 + r * h * rowStep + off * off * h * 0.012, z: k * 3, roll: off * 0.045, h };
+      b.base = { x: off * h * best.slotW, y: y0 - r * h * best.rowH + off * off * h * arc, z: 0, roll: -off * fan, h };
     });
   }
 
@@ -3968,12 +4030,14 @@ class BoosterOpener {
     const fxk = clamp(1.8 / Math.sqrt(n), 0.25, 1);
     this.buildStrip();
     this.sfx.play('charge');
+    const descent = this.Hc * 0.1;
     await this.tween(760, (k, raw) => {
       B.forEach(b => {
         b.p.align = k;
         b.p.charge = raw * 0.9;
         b.p.shake = raw * raw * (0.45 + b.level * 0.12);
         b.p.lift = k;
+        b.p.drop = descent * k;
         b.p.shrink = 0.06 * k;
         if (Math.random() < raw * 0.8 * fxk) this.emitEdgeSpark(b.glow, b.M, b.visual.shape);
       });
@@ -4009,15 +4073,20 @@ class BoosterOpener {
     p.shake = 0;
     if (k < 3 || b.level >= 2) this.sfx.play('burst');
     const o = this.openingScreen(b.M, shape, p);
-    this.addLight(o.x, o.y, b.glow, { peak: 0.7 + b.level * 0.1, dur: 2.2, len: this.H * 0.4, dir: Math.PI / 2, cone: 1.25 });
-    this.fx.flash(b.glow, 0.3 + b.level * 0.06, 0.9, o.x, o.y, Math.max(60, o.width * 1.6));
+    const soft = b.visual.soft;
+    this.addLight(o.x, o.y, b.glow, { peak: (0.7 + b.level * 0.1) * soft, dur: 2.2, len: this.H * 0.4, dir: Math.PI / 2, cone: 1.25 });
+    this.fx.flash(b.glow, (0.3 + b.level * 0.06) * soft, 0.9, o.x, o.y, Math.max(60, o.width * 1.6));
     this.fx.burst(o.x, o.y, { count: Math.round((40 + b.level * 22) * fxk), colors: [b.glow, mixRgb(b.glow, [1, 1, 1], 0.6), [1, 1, 1]], speed: [140, 520], angle: -Math.PI / 2, spread: 1.2, life: [0.5, 1.3], size: [5, 14], area: [o.width * 0.9, 6], gravity: 380, drag: 1.4, stars: 0.3 });
     this.shake(3 + b.level * 1.5);
     p.inner = 1;
     p.bgGlow = 1;
     this.tween(1000, (kk, raw) => { p.strip = kk; p.stripDissolve = clamp((raw - 0.3) / 0.7, 0, 1); }, Ease.outCubic);
     this.tween(1800, kk => { p.charge = 0.9 * (1 - kk); p.bgGlow = 1 - kk; }, Ease.outQuad);
-    this.tween(800, kk => { p.dissolve = kk; p.inner = 1 - kk; }, Ease.inQuad, 220);
+    const zk = this.D / (this.D - 60);
+    const dropNow = p.drop;
+    const sinkTo = Math.max(dropNow, b.base.y + (this.H / 2) / zk);
+    this.tween(1100, kk => { p.drop = lerp(dropNow, sinkTo, kk); }, Ease.inOutCubic, 120);
+    this.tween(1100, kk => { p.dissolve = kk; p.inner = 1 - kk; }, Ease.inQuad, 320);
     await this.launchCards(k, o);
   }
 
@@ -4290,6 +4359,7 @@ class BoosterOpener {
     if (c.revealed || c.flipping || !c.landed) return;
     const gen = this.gen;
     c.flipping = true;
+    if (c.zHold !== 950) c.zHold = 890;
     c.el.classList.add('is-flipping');
     c.tilt.tx = 0; c.tilt.ty = 0;
     c.el.style.setProperty('--flip', '180deg');
@@ -4313,6 +4383,7 @@ class BoosterOpener {
     setTimeout(() => {
       if (gen !== this.gen) return;
       c.flipping = false;
+      if (c.zHold === 890) c.zHold = 0;
       c.el.classList.remove('is-flipping');
       this.checkDone();
     }, 800);
@@ -4348,7 +4419,7 @@ class BoosterOpener {
       if (c.level >= 2) this.revealFx(c, true);
       this.emit('reveal', c.pull);
     });
-    this.cards.filter(c => c.flipping).forEach(c => { c.flipping = false; c.el.classList.remove('is-flipping'); c.revealed = true; c.el.classList.add('revealed'); });
+    this.cards.filter(c => c.flipping).forEach(c => { c.flipping = false; if (c.zHold === 890) c.zHold = 0; c.el.classList.remove('is-flipping'); c.revealed = true; c.el.classList.add('revealed'); });
     this.updateHud();
     setTimeout(() => { if (gen === this.gen) this.checkDone(); }, 200);
   }
@@ -4386,11 +4457,13 @@ class BoosterOpener {
     if (!c) return;
     const gen = this.zoomGen = (this.zoomGen || 0) + 1;
     this.zoomed = null;
+    if (this.hoverCard === c.el) this.setHoverCard(null);
     this.root.classList.remove('bo-zoomed');
     c.el.classList.remove('is-zoomed');
     c.tilt.tx = 0; c.tilt.ty = 0;
-    const done = () => { c.x = c.tx; c.y = c.ty; c.s = 1; c.rz = 0; c.zf = 1; this.applyCardSize(c); this.applyCard(c); c.zNow = null; };
+    const done = () => { c.x = c.tx; c.y = c.ty; c.s = 1; c.rz = 0; c.zf = 1; c.zHold = c.flipping ? 890 : 0; this.applyCardSize(c); this.applyCard(c); c.zNow = null; };
     if (immediate) { done(); return; }
+    c.zHold = 950;
     c.el.style.zIndex = '950';
     c.zNow = 950;
     const from = { x: c.x, y: c.y, s: c.s, rz: c.rz, zf: c.zf || 1 };
@@ -4870,7 +4943,7 @@ const RIFTBOUND_GAME = {
   wrapper: '',
   booster: {
     reveal: 'auto',
-    wrapper: { crimp: { top: 0.045, bottom: 0.045 }, ridges: 0 },
+    wrapper: { crimp: { top: 0.045, bottom: 0.045 }, ridges: 0, hole: 'none' },
     cards: { extraFields: RIFTBOUND_FIELDS },
     tiers: {
       common: { label: 'Common', color: '#a4b8aa', glow: 0, where: { Rarity: 'Common' } },
@@ -5835,7 +5908,29 @@ const TEMPLATES = {
     products: [], productsFor: '', picked: [], search: '',
     doc: null, prepared: [], inspect: 0, overrides: { wrappers: {}, cardBack: null }, messages: []
   };
-  const MAX_BOOSTERS = 36;
+  /* A sealed holds at most SEALED_MAX_CARDS cards: the number of boosters allowed depends on
+     the size of their packs. */
+  const SEALED_MAX_CARDS = 180;
+  const packSizes = new Map();
+  /* Expected number of cards in a pack of a booster (average over its pack variants). */
+  function packSize(game, product) {
+    const key = `${game.id}:${product.id}`;
+    if (!packSizes.has(key)) {
+      let n = 14;
+      try {
+        const def = normalizeDefinition(deepMerge(deepMerge({}, game.booster || {}), product.definition || {}));
+        const total = def.packs.reduce((t, pk) => t + pk.weight, 0) || 1;
+        const expected = c => (c.fixed != null ? c.fixed : c.dist.reduce((a, [k, w]) => a + k * w, 0) / (c.dist.reduce((a, [, w]) => a + w, 0) || 1));
+        n = def.packs.reduce((t, pk) => t + pk.weight / total * pk.slots.reduce((a, sl) => a + sl.chance * expected(sl.count), 0), 0);
+      } catch (e) { /* default size */ }
+      packSizes.set(key, Math.max(1, n));
+    }
+    return packSizes.get(key);
+  }
+  const pickedCards = () => app.picked.reduce((n, p) => n + p.count * packSize(app.game, p.product), 0);
+  /* Boosters of a product that still fit in the sealed. */
+  const roomFor = product => Math.floor((SEALED_MAX_CARDS - pickedCards()) / packSize(app.game, product) + 1e-6);
+  const maxFor = product => Math.max(1, Math.floor(SEALED_MAX_CARDS / packSize(app.game, product) + 1e-6));
   const SCREENS = { games: 'scrGames', modes: 'scrModes', sealed: 'scrSealed', collection: 'scrCollection' };
   const params = new URLSearchParams(location.search);
   const plural = (n, word, many = `${word}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? word : many}`;
@@ -5996,7 +6091,7 @@ const TEMPLATES = {
     if (!Array.isArray(game.products) || !game.products.length) throw new Error(`${game.name}: no booster list.`);
     return game.products;
   }
-  const defaultCount = game => clamp((game.sealed && game.sealed.boosters) || 6, 1, MAX_BOOSTERS);
+  const defaultCount = game => Math.max(1, (game.sealed && game.sealed.boosters) || 6);
   const totalPicked = () => app.picked.reduce((n, p) => n + p.count, 0);
   const kindOf = (game, p) => ((game.templates || {})[p.template] || {}).label || 'Booster';
 
@@ -6004,7 +6099,7 @@ const TEMPLATES = {
     const game = app.game;
     loadProducts(game, () => {
       if (app.game !== game || app.screen !== 'sealed') return;
-      if (!app.picked.length && app.products.length) app.picked = [{ product: app.products[0], count: defaultCount(game) }];
+      if (!app.picked.length && app.products.length) app.picked = [{ product: app.products[0], count: Math.min(defaultCount(game), maxFor(app.products[0])) }];
       renderProducts();
       renderPicked();
     });
@@ -6068,11 +6163,11 @@ const TEMPLATES = {
       return `<div class="pick-row">
         <span class="prod-ic">${productIcon(p.product)}</span>
         <span class="prod-main"><span class="prod-name">${esc(p.product.name)}</span><span class="prod-meta">${esc(meta)}</span></span>
-        <span class="stepper"><button type="button" data-dec="${i}" aria-label="One less"${p.count <= 1 ? ' disabled' : ''}>−</button><span>${p.count}</span><button type="button" data-inc="${i}" aria-label="One more"${total >= MAX_BOOSTERS ? ' disabled' : ''}>+</button></span>
+        <span class="stepper"><button type="button" data-dec="${i}" aria-label="One less"${p.count <= 1 ? ' disabled' : ''}>−</button><span>${p.count}</span><button type="button" data-inc="${i}" aria-label="One more"${roomFor(p.product) < 1 ? ' disabled' : ''}>+</button></span>
         <button type="button" class="pick-x" data-del="${i}" aria-label="Remove" title="Remove">×</button>
       </div>`;
     }).join('') : '<div class="prod-empty">Click a booster on the left to add it.</div>';
-    $('pickedHint').textContent = total ? plural(total, 'booster') : '';
+    $('pickedHint').textContent = total ? `${plural(total, 'booster')} · about ${Math.round(pickedCards())} / ${SEALED_MAX_CARDS} cards` : '';
     $('btnStartSealed').textContent = total ? `Open ${plural(total, 'booster')}` : 'Open';
     $('btnStartSealed').disabled = !total;
     $('btnClearPicked').disabled = !total;
@@ -6081,10 +6176,10 @@ const TEMPLATES = {
   function addProduct(id, count = 1, replace = false) {
     const p = app.products.find(x => x.id === id);
     if (!p) return;
-    if (replace) app.picked = [{ product: p, count }];
+    if (replace) app.picked = [{ product: p, count: Math.min(count, maxFor(p)) }];
     else {
-      const room = MAX_BOOSTERS - totalPicked();
-      if (room <= 0) { toast(`A sealed holds ${MAX_BOOSTERS} boosters at most.`, 'warning'); return; }
+      const room = roomFor(p);
+      if (room <= 0) { toast(`A sealed holds ${SEALED_MAX_CARDS} cards at most (${plural(maxFor(p), 'booster')} of ${p.name}).`, 'warning'); return; }
       const row = app.picked.find(x => x.product === p);
       if (row) row.count += Math.min(count, room);
       else app.picked.push({ product: p, count: Math.min(count, room) });
@@ -6111,7 +6206,7 @@ const TEMPLATES = {
     const i = Number(b.dataset.inc ?? b.dataset.dec ?? b.dataset.del);
     const row = app.picked[i];
     if (!row) return;
-    if (b.dataset.inc != null && totalPicked() < MAX_BOOSTERS) row.count++;
+    if (b.dataset.inc != null && roomFor(row.product) >= 1) row.count++;
     if (b.dataset.dec != null && row.count > 1) row.count--;
     if (b.dataset.del != null) app.picked.splice(i, 1);
     renderProducts();
