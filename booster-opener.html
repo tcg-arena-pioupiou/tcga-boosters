@@ -157,6 +157,7 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--cr);overflow:hidden;background:#0e0f15;box-shadow:0 calc(var(--w) * .03) calc(var(--w) * .08) rgba(0,0,0,.55)}
 .bo-face>img,.bo-face>canvas{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}
 .bo-front{transform:rotateY(180deg)}
+.bo-card.stacked .bo-face{box-shadow:none}
 .bo-card.hovered .bo-face,.bo-card.is-zoomed .bo-face{box-shadow:0 calc(var(--w) * .05) calc(var(--w) * .14) rgba(0,0,0,.7)}
 .bo-shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(farthest-corner circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),rgba(255,255,255,0) 50%);mix-blend-mode:soft-light;opacity:0;transition:opacity .2s}
 .bo-card.hovered .bo-shine,.bo-card.is-zoomed .bo-shine{opacity:1}
@@ -274,7 +275,7 @@ input[type=checkbox]:focus-visible{outline:none;border-color:#86b7fe;box-shadow:
 
 .panel{position:fixed;top:var(--top-h);right:0;bottom:0;z-index:25;width:min(var(--panel-w),100%);display:flex;flex-direction:column;background:var(--bs-body-bg-secondary);border-left:1px solid var(--line);box-shadow:-12px 0 28px rgba(0,0,0,.35);transform:translateX(calc(100% + 32px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
 .panel.open{transform:none;visibility:visible;transition:transform .22s ease}
-@media (min-width:1100px){body.panel-open #stage,body.panel-open #screens{right:var(--panel-w)}body.panel-open #toasts{right:calc(var(--panel-w) + 16px)}}
+@media (min-width:1100px){body.panel-open #stage,body.panel-open #screens,body.panel-open .draft-bar{right:var(--panel-w)}body.panel-open #toasts{right:calc(var(--panel-w) + 16px)}}
 .tab{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:12px;padding:14px 14px 18px}
 .tab.active{display:flex}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -347,7 +348,8 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .gt-info{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 14px;background:linear-gradient(rgba(10,12,18,0),rgba(10,12,18,.92))}
 .gt-name{display:block;font-size:18px;font-weight:800}
 .gt-meta{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--tx2)}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:1280px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mode-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:230px;padding:22px;border:1px solid var(--blurry-border);border-radius:var(--r);background:rgba(25,30,43,.84);backdrop-filter:blur(var(--blur-primary));-webkit-backdrop-filter:blur(var(--blur-primary));color:#fff;text-align:left;transition:transform .16s,border-color .16s}
 .mode-card:hover:not(:disabled){transform:translateY(-3px);border-color:var(--main-color)}
 .mode-card:disabled{cursor:default;opacity:.55}
@@ -362,6 +364,8 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .mode-art i:nth-child(3){left:32px;transform:rotate(12deg)}
 .mode-art.draft i{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(24,41,61,.9))}
 .mode-art.draft i:nth-child(2){transform:translateY(-6px);border-color:var(--main-color)}
+.mode-art.draft.solo i:nth-child(2){background:linear-gradient(160deg,rgba(var(--main-color-rgb),.65),rgba(24,41,61,.9))}
+.mode-art.draft.solo i:nth-child(1),.mode-art.draft.solo i:nth-child(3){border-style:dashed;border-color:rgba(255,255,255,.45)}
 .mode-art.collection{display:grid;grid-template-columns:repeat(4,13px);grid-auto-rows:18px;gap:4px;width:auto;height:auto;padding-top:6px}
 .mode-art.collection i{position:static;width:auto;height:auto;border-width:1.5px;border-radius:2px;transform:none}
 .mode-art.collection i.e{background:none;border-style:dashed;border-color:rgba(255,255,255,.32)}
@@ -401,6 +405,27 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .pick-x{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--r);background:none;color:rgba(255,255,255,.6);font-size:16px;line-height:1}
 .pick-x:hover{background:var(--main-color);color:#fff}
 .pool-foot{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.draft-opts{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.draft-opts[hidden]{display:none}
+.draft-opts .do-l{font-weight:700;font-size:13.5px}
+.draft-opts .hint{flex:1;min-width:0}
+.draft-bar{position:fixed;top:var(--top-h);left:0;right:0;z-index:20;display:flex;align-items:center;gap:14px;height:46px;padding:0 16px;pointer-events:none}
+.draft-bar[hidden]{display:none}
+.draft-bar>*{pointer-events:auto}
+.db-round{flex:none;display:flex;flex-direction:column;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.db-round b{font-size:13px;font-weight:800}
+.db-round span{font-size:11.5px;color:var(--tx2)}
+.db-seats{display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.db-seats::-webkit-scrollbar{display:none}
+.db-seat{flex:none;display:flex;align-items:center;gap:7px;height:32px;padding:0 10px;border:1px solid var(--blurry-border);border-radius:var(--r);background:rgba(25,30,43,.84);font-size:12.5px;white-space:nowrap;transition:opacity .2s,border-color .2s}
+.db-seat.you{border-color:var(--main-color)}
+.db-seat.idle{opacity:.5}
+.db-seat .packs{display:flex;gap:2px}
+.db-seat .packs i{width:7px;height:11px;border-radius:1px;background:var(--main-color)}
+.db-seat .packs em{font-style:normal;font-size:11px;color:var(--tx2)}
+.db-seat .n{color:var(--tx2);font-variant-numeric:tabular-nums}
+.db-arrow{flex:none;color:var(--tx2);font-size:13px;line-height:1}
+@media (max-width:640px){.draft-bar{padding:0 10px;gap:10px}.db-seat{padding:0 8px;gap:5px}}
 .pool-foot .hint{flex:1}
 
 #busy{position:fixed;top:calc(var(--top-h) + 12px);left:50%;transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(31,29,52,.92);border:1px solid var(--blurry-border);border-radius:var(--r);backdrop-filter:blur(var(--blur-primary));-webkit-backdrop-filter:blur(var(--blur-primary));font-size:13px;font-weight:600;box-shadow:0 .5rem 1rem rgba(0,0,0,.5);white-space:nowrap}
@@ -588,6 +613,10 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 
 <div id="bg" aria-hidden="true"><img alt=""><img alt=""><div class="veil"></div></div>
 <main id="stage"></main>
+<div id="draftBar" class="draft-bar" hidden aria-label="Draft table">
+  <div class="db-round"><b id="dbRound"></b><span id="dbInfo"></span></div>
+  <div class="db-seats" id="dbSeats"></div>
+</div>
 
 <div id="screens" class="show">
   <section class="screen" id="scrGames">
@@ -614,6 +643,13 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
           <p>Open a set of boosters and build a deck with the cards you get.</p>
           <span class="mode-meta" id="sealedMeta"></span>
         </button>
+        <button type="button" class="mode-card" data-mode="draftsolo">
+          <span class="mode-art draft solo"><i></i><i></i><i></i></span>
+          <span class="mode-tag">Solo</span>
+          <h2>Draft solo</h2>
+          <p>Draft against bots: open a booster, keep one card and pass the rest to the next seat, until every booster is empty.</p>
+          <span class="mode-meta" id="draftMeta"></span>
+        </button>
         <button type="button" class="mode-card" data-mode="draft" disabled>
           <span class="mode-art draft"><i></i><i></i><i></i></span>
           <span class="mode-tag">Multiplayer</span>
@@ -626,15 +662,20 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
   </section>
   <section class="screen" id="scrSealed">
     <div class="scr-in">
-      <div class="scr-h"><h1>Sealed</h1><p>Choose the boosters to open. Mix sets as you like, as for a prerelease.</p></div>
+      <div class="scr-h"><h1 id="setupTitle">Sealed</h1><p id="setupLead">Choose the boosters to open. Mix sets as you like, as for a prerelease.</p></div>
       <div class="sealed">
         <div class="glass products">
           <div class="glass-head"><h2>Boosters</h2><input type="search" id="productSearch" class="inp inp-sm" placeholder="Search" autocomplete="off" aria-label="Search boosters"></div>
           <div class="product-list" id="productList"></div>
         </div>
         <div class="glass pool">
-          <div class="glass-head"><h2>Your boosters</h2><button type="button" id="btnClearPicked" class="btn btn-ghost btn-sm" style="margin-left:auto">Clear</button></div>
+          <div class="glass-head"><h2 id="pickedTitle">Your boosters</h2><button type="button" id="btnClearPicked" class="btn btn-ghost btn-sm" style="margin-left:auto">Clear</button></div>
           <div class="picked" id="pickedList"></div>
+          <div class="draft-opts" id="draftOpts" hidden>
+            <span class="do-l">Players</span>
+            <span class="stepper"><button type="button" data-seats="-1" aria-label="One player less">−</button><span id="draftSeats"></span><button type="button" data-seats="1" aria-label="One player more">+</button></span>
+            <span class="hint" id="draftSeatsHint"></span>
+          </div>
           <div class="pool-foot"><span class="hint" id="pickedHint"></span><button type="button" id="btnStartSealed" class="btn btn-pri btn-lg">Open</button></div>
         </div>
       </div>
@@ -912,6 +953,7 @@ const Ease = {
   inQuad: t => t * t,
   outQuad: t => 1 - (1 - t) * (1 - t),
   outCubic: t => 1 - Math.pow(1 - t, 3),
+  inCubic: t => t * t * t,
   inOutCubic: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
   outBack: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
 };
@@ -2653,10 +2695,16 @@ class BoosterOpener {
      (cards: an already loaded card list for that booster).
      assets: { wrappers: { [index]: image }, cardBack, cards } override the definitions.
      options.together: every pack is shown and opened at once, and the cards are laid out in a
-     strip scrolled horizontally, sorted by the definition's "list.order" (a sealed). */
+     strip scrolled horizontally, sorted by the definition's "list.order" (a sealed).
+     options.draft: no pack is opened by itself; the page shows the packs of a draft with
+     openGiven() and showPack(), and the final pool with showPool(). */
   async load(input, assets = {}, options = {}) {
     const gen = ++this.gen;
     this.together = !!options.together;
+    this.draft = !!options.draft;
+    this.poolShown = false;
+    this.passTo = 'left';
+    this.waitText = '';
     this.bulk = null;
     this.state = 'loading';
     this.tweens = [];
@@ -2694,7 +2742,13 @@ class BoosterOpener {
     this.renderPile();
     this.emit('loaded', prepared);
     this.resize();
-    this.newPack(true);
+    if (this.draft) {
+      this.pack = this.freshPack();
+      this.pack.dissolve = 1;
+      this.pack.stripDissolve = 1;
+      this.state = 'waiting';
+      this.updateHud();
+    } else this.newPack(true);
     return prepared;
   }
 
@@ -2709,6 +2763,8 @@ class BoosterOpener {
     this.clearCards(true);
     this.freePacks();
     this.bulk = null;
+    this.draft = false;
+    this.poolShown = false;
     this.current = -1;
     this.geo = null;
     this.shape = null;
@@ -2803,7 +2859,7 @@ class BoosterOpener {
   }
 
   renderTray() {
-    const show = this.opts.tray !== false && !this.together && (this.packs.length > 1 || this.packs.some(pk => Number.isFinite(pk.total) && pk.total > 1));
+    const show = this.opts.tray !== false && !this.together && !this.draft && (this.packs.length > 1 || this.packs.some(pk => Number.isFinite(pk.total) && pk.total > 1));
     this.trayEl.hidden = !show;
     this.root.classList.toggle('bo-has-tray', show);
     if (!show) return;
@@ -2916,7 +2972,7 @@ class BoosterOpener {
   renderPile() {
     const view = this.collectionView;
     const n = view ? Math.max(0, Number(view.count()) || 0) : this.collection.length;
-    this.pileEl.hidden = n === 0 || this.opts.collection === false || this.together;
+    this.pileEl.hidden = n === 0 || this.opts.collection === false || this.together || this.poolShown;
     if (!n) return;
     const stack = this.pileEl.querySelector('.bo-pile-stack');
     if (!stack.childElementCount) {
@@ -2983,16 +3039,31 @@ class BoosterOpener {
   }
 
   /* Cards leaving the table: collected ones fly into the pile, the others fade out. */
-  dismissCards(cards) {
+  /* Cards leave the table: collected ones fly to the pile, the others fade out, or slide out
+     toward passTo ("left" or "right") when given (the rest of a draft pack, passed on). */
+  dismissCards(cards, passTo = null) {
     const pr = this.pileEl.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
     const tx = pr.left + pr.width / 2 - rr.left - this.W / 2, ty = pr.top + 42 - rr.top - this.H / 2;
     let flying = 0;
     const step = Math.min(22, 170 / Math.max(1, cards.length - 1));
+    const side = passTo === 'left' ? -1 : 1;
+    const order = passTo ? [...cards].filter(c => !c.collected).sort((a, b) => side * (b.x - a.x)) : [];
     cards.forEach(c => {
-      c.el.classList.remove('hovered', 'interactive', 'is-zoomed', 'rays-burst');
+      c.el.classList.remove('hovered', 'interactive', 'is-zoomed', 'rays-burst', 'selected');
       c.hv = 0; c.hf = 1; c.pop = 0; c.zf = 1;
       c.tiltEl.style.transform = '';
       this.applyCardSize(c);
+      if (passTo && !c.collected) {
+        const from = { x: c.x, y: c.y, rz: c.rz };
+        const toX = side * (this.W / 2 + c.w * 1.2);
+        this.tween(460, k => {
+          c.x = lerp(from.x, toX, k);
+          c.y = from.y + Math.sin(Math.PI * k) * -20;
+          c.rz = lerp(from.rz, side * 14, k);
+          this.applyCard(c);
+        }, Ease.inCubic, order.indexOf(c) * 28).then(() => c.el.remove());
+        return;
+      }
       if (!c.collected || this.pileEl.hidden) {
         c.el.style.opacity = '0';
         setTimeout(() => c.el.remove(), 260);
@@ -3074,12 +3145,14 @@ class BoosterOpener {
   }
 
   /* ----- New pack ----- */
-  newPack(first = false) {
+  /* given: { entry, pulls } shows the wrapper of booster `entry` holding these pulls (a pack
+     rolled by a draft) instead of rolling the next pack. */
+  newPack(first = false, given = null) {
     if (!this.packs.length) return;
-    if (this.together) { this.newBulk(first); return; }
+    if (this.together && !given) { this.newBulk(first); return; }
     this.bulk = null;
     this.hintEl.querySelector('strong').textContent = 'Click the pack to open it';
-    const next = this.nextIndex();
+    const next = given ? clamp(given.entry, 0, this.packs.length - 1) : this.nextIndex();
     this.gen++;
     const gen = this.gen;
     this.tweens = [];
@@ -3095,7 +3168,7 @@ class BoosterOpener {
     this.pack = this.freshPack();
     if (next < 0) { this.finish(); return; }
     if (next !== this.current) this.selectPack(next);
-    this.pulls = this.model.roll();
+    this.pulls = given ? given.pulls : this.model.roll();
     this.pulls.forEach(p => { if (p.card.image) { const im = new Image(); im.src = p.card.image; } });
     const best = this.pulls.reduce((b, p) => Math.max(b, this.model.tier(p.tier).index), 0);
     const bestTier = this.model.tiers[best];
@@ -3795,6 +3868,7 @@ class BoosterOpener {
       c.z = z;
       c.rz = rand(-1.5, 1.5);
       c.rx = 0;
+      c.el.classList.toggle('stacked', i > 0);
       c.el.style.visibility = 'visible';
       this.applyCard(c);
     });
@@ -3815,6 +3889,7 @@ class BoosterOpener {
       const delay = 100 + i * 50;
       if (!this.skipping) setTimeout(() => this.sfx.play('deal'), delay);
       return this.tween(620, (u) => {
+        if (u > 0) c.el.classList.remove('stacked');
         const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, d = u * u;
         c.x = a * sx + b * mx + d * c.tx;
         c.y = a * sy + b * my + d * c.ty;
@@ -3829,16 +3904,141 @@ class BoosterOpener {
   }
 
   /* A dealt card reaches its place: it can be hovered, low tiers turn face up ("auto"). */
-  landCard(c) {
+  landCard(c, quiet = false) {
     c.x = c.tx; c.y = c.ty; c.z = 0; c.s = 1; c.rz = 0; c.rx = 0;
+    c.el.classList.remove('stacked');
+    c.el.style.clipPath = '';
     this.applyCard(c);
     c.landed = true;
     c.el.style.zIndex = String(c.index + 1);
     c.el.classList.add('landed', 'interactive');
-    if (this.def.reveal === 'auto' && c.level < 2 && !this.skipping) this.revealLater(c, 70);
-    if (c.level >= 2 && !this.skipping) {
+    if (this.def.reveal === 'auto' && c.level < 2 && !this.skipping && !c.revealed) this.revealLater(c, 70);
+    if (c.level >= 2 && !this.skipping && !quiet) {
       this.fx.burst(this.W / 2 + c.x, this.H / 2 + c.y, { count: 10 + c.level * 6, color: c.rgb, speed: [40, 160], spread: Math.PI, life: [0.4, 0.9], size: [6, 14], area: [c.w, c.h], gravity: -30, stars: 0.6 });
     }
+  }
+
+  /* Turns a card face up at once, without the flip. */
+  faceUp(c) {
+    c.inner.style.transition = 'none';
+    c.el.style.setProperty('--flip', '180deg');
+    c.revealed = true;
+    c.el.classList.add('revealed');
+    void c.inner.offsetWidth;
+    c.inner.style.transition = '';
+  }
+
+  /* ----- Draft ----- */
+  /* The wrapper of booster `entry` holding these pulls (the player's pack of a new round): it
+     opens as usual, then its cards wait for a pick. */
+  openGiven(entry, pulls) {
+    this.poolShown = false;
+    const pending = this.tweens;
+    this.tweens = [];
+    for (const tw of pending) { tw.fn(tw.ease(1), 1); tw.res(); }
+    this.newPack(false, { entry, pulls });
+  }
+
+  /* A pack passed by a neighbour slides in from its side ("left" or "right"), face up, ready to
+     pick from. pulls carry tierInfo (their tier). takeLast: a pack of one card is taken by
+     itself a moment after it lands. */
+  showPack(pulls, from = 'right', takeLast = false) {
+    this.gen++;
+    const gen = this.gen;
+    this.skipping = false;
+    if (this.zoomed) this.unzoom(true);
+    this.selection.clear();
+    this.root.classList.remove('bo-zoomed', 'bo-picking');
+    this.pack.dissolve = 1;
+    this.pack.stripDissolve = 1;
+    this.hintEl.classList.add('hidden');
+    const leaving = this.cards;
+    this.cards = [];
+    this.dismissCards(leaving, this.passTo);
+    this.pulls = pulls;
+    const n = pulls.length;
+    this.layout = this.computeLayout(n);
+    this.cards = pulls.map((pull, i) => {
+      const c = this.makeCard(pull, pull.tierInfo || this.model.tier(pull.tier), i, n);
+      this.applyLayoutSize(c, i);
+      this.faceUp(c);
+      return c;
+    });
+    const side = from === 'left' ? -1 : 1;
+    const ranked = [...this.cards].sort((a, b) => side * (b.tx - a.tx));
+    this.state = 'dealing';
+    this.updateHud();
+    this.sfx.play('deal');
+    const jobs = this.cards.map(c => {
+      const sx = side * (this.W / 2 + c.w), sy = c.ty + rand(-30, 30), r0 = side * rand(8, 16);
+      c.x = sx; c.y = sy; c.z = 0; c.s = 1; c.rz = r0; c.rx = 0;
+      c.el.style.visibility = 'visible';
+      this.applyCard(c);
+      return this.tween(520, u => {
+        c.x = lerp(sx, c.tx, u);
+        c.y = lerp(sy, c.ty, u);
+        c.rz = lerp(r0, 0, u);
+        this.applyCard(c);
+      }, Ease.outCubic, ranked.indexOf(c) * 32).then(() => { if (gen === this.gen) this.landCard(c, true); });
+    });
+    Promise.all(jobs).then(() => {
+      if (gen !== this.gen) return;
+      this.state = 'picking';
+      this.root.classList.add('bo-picking');
+      this.updateHud();
+      if (takeLast && this.cards.length === 1) {
+        setTimeout(() => {
+          if (gen !== this.gen || this.state !== 'picking') return;
+          this.selection = new Set(this.cards);
+          this.refreshSelection();
+          this.confirmPicks();
+        }, 650);
+      }
+    });
+  }
+
+  /* End of a draft: the cards taken, face up in the strip sorted by "list.order". */
+  showPool(pulls) {
+    this.gen++;
+    const gen = this.gen;
+    if (this.zoomed) this.unzoom(true);
+    this.selection.clear();
+    this.root.classList.remove('bo-zoomed', 'bo-picking');
+    this.pack.dissolve = 1;
+    this.pack.stripDissolve = 1;
+    const pr = this.pileEl.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
+    const px = pr.width ? pr.left + pr.width / 2 - rr.left - this.W / 2 : 0;
+    const py = pr.width ? pr.top + 40 - rr.top - this.H / 2 : this.H / 2;
+    const leaving = this.cards;
+    this.cards = [];
+    this.dismissCards(leaving, this.passTo);
+    this.pulls = pulls;
+    this.poolShown = true;
+    this.renderPile();
+    this.buildStrip();
+    this.state = 'dealing';
+    this.updateHud();
+    const jobs = this.cards.map((c, i) => {
+      this.faceUp(c);
+      const sx = px, sy = py, s0 = 60 / c.w, r0 = rand(-8, 8);
+      c.x = sx; c.y = sy; c.z = 0; c.s = s0; c.rz = r0;
+      c.el.style.visibility = 'visible';
+      this.applyCard(c);
+      return this.tween(620, u => {
+        c.x = lerp(sx, c.tx, u);
+        c.y = lerp(sy, c.ty, u) - Math.sin(Math.PI * u) * 60;
+        c.s = lerp(s0, 1, u);
+        c.rz = lerp(r0, 0, u);
+        this.applyCard(c);
+      }, Ease.outCubic, Math.min(i * 14, 900)).then(() => { if (gen === this.gen) this.landCard(c, true); });
+    });
+    Promise.all(jobs).then(() => {
+      if (gen !== this.gen) return;
+      this.state = 'done';
+      this.root.classList.add('bo-strip-ready');
+      this.updateHud();
+      this.emit('finished', []);
+    });
   }
 
   revealLater(c, ms) {
@@ -3917,7 +4117,11 @@ class BoosterOpener {
     if (!c.landed) return;
     if (this.zoomed) { this.unzoom(); return; }
     if (!c.revealed) { this.reveal(c); return; }
-    if (this.state === 'picking') { this.toggleSelect(c); return; }
+    if (this.state === 'picking') {
+      if (this.draft && this.selection.has(c) && this.picksNeeded() === 1) { this.confirmPicks(); return; }
+      this.toggleSelect(c);
+      return;
+    }
     this.zoom(c);
   }
 
@@ -4012,7 +4216,7 @@ class BoosterOpener {
       const r = Math.floor(k / best.perRow), j = k % best.perRow;
       const cnt = Math.min(best.perRow, n - r * best.perRow);
       const off = j - (cnt - 1) / 2;
-      b.base = { x: off * h * best.slotW, y: y0 - r * h * best.rowH + off * off * h * arc, z: 0, roll: -off * fan, h };
+      b.base = { x: off * h * best.slotW, y: y0 - r * h * best.rowH - off * off * h * arc, z: 0, roll: -off * fan, h };
     });
   }
 
@@ -4043,7 +4247,7 @@ class BoosterOpener {
       });
     }, Ease.inOutCubic);
     if (gen !== this.gen) return;
-    const step = clamp(1100 / n, 45, 150);
+    const step = clamp(1400 / n, 110, 240);
     this.dealt = 0;
     await Promise.all(B.map((b, k) => this.burstBulkPack(b, k, k * step, fxk, gen)));
     if (gen !== this.gen) return;
@@ -4063,7 +4267,7 @@ class BoosterOpener {
     if (delay) await this.wait(delay);
     if (gen !== this.gen) return;
     if (k < 4) this.sfx.play('tear');
-    await this.tween(340, kk => {
+    await this.tween(420, kk => {
       p.tearProg = kk * 1.08;
       p.peel = kk;
       p.shake = 0.3;
@@ -4085,36 +4289,71 @@ class BoosterOpener {
     const zk = this.D / (this.D - 60);
     const dropNow = p.drop;
     const sinkTo = Math.max(dropNow, b.base.y + (this.H / 2) / zk);
-    this.tween(1100, kk => { p.drop = lerp(dropNow, sinkTo, kk); }, Ease.inOutCubic, 120);
-    this.tween(1100, kk => { p.dissolve = kk; p.inner = 1 - kk; }, Ease.inQuad, 320);
-    await this.launchCards(k, o);
+    await this.launchCards(k, o, () => {
+      this.tween(1100, kk => { p.drop = lerp(dropNow, sinkTo, kk); }, Ease.inOutCubic);
+      this.tween(1100, kk => { p.dissolve = kk; p.inner = 1 - kk; }, Ease.inQuad, 200);
+    });
   }
 
-  /* Cards of pack k leave its opening and fly to their place in the strip. */
-  launchCards(k, o) {
+  /* Cards of pack k rise out of its opening (hidden below the tear line, as in a single
+     opening), then fly to their place in the strip; risen() runs once they are out. */
+  async launchCards(k, o, risen) {
     const cards = this.cards.filter(c => c.pull.pack === k);
+    const n = cards.length;
+    if (!n) { risen(); return; }
     const z = o.z;
-    const [cx, cy] = this.screenToCss(o.x, o.y, z);
-    const inW = o.width * 0.8 * (this.D - z) / this.D;
-    return Promise.all(cards.map((c, j) => {
-      const s0 = inW / c.w;
-      const sx = cx + rand(-4, 4), sy = cy + inW / this.def.cardRatio * 0.25, srz = rand(-6, 6);
+    const [cx, cyTop] = this.screenToCss(o.x, o.y, z);
+    const inW = o.width * 0.84 * (this.D - z) / this.D;
+    const inH = inW / this.def.cardRatio;
+    const rise = inH + 24;
+    cards.forEach((c, i) => {
+      c.s = inW / c.w;
+      c.x = cx + rand(-3, 3);
+      c.y0 = cyTop + inH / 2 + 6 + (n - 1 - i) * 0.6;
+      c.y = c.y0;
+      c.z = z;
+      c.rz = rand(-1.5, 1.5);
+      c.rx = 0;
+      c.el.classList.toggle('stacked', i > 0);
+      c.el.style.zIndex = String(700 + n - i);
+      this.clipBelow(c, cyTop);
+      c.el.style.visibility = 'visible';
+      this.applyCard(c);
+    });
+    await this.tween(700, kk => {
+      cards.forEach((c, i) => {
+        c.y = c.y0 - rise * Ease.outBack(clamp(kk * 1.15 - i / n * 0.15, 0, 1));
+        this.clipBelow(c, cyTop);
+        this.applyCard(c);
+      });
+    });
+    cards.forEach(c => { c.el.style.clipPath = ''; });
+    risen();
+    await Promise.all(cards.map((c, j) => {
+      const sx = c.x, sy = c.y, sz = c.z, s0 = c.s, srz = c.rz;
       const swirl = (j % 2 ? -1 : 1) * rand(6, 14);
-      const delay = j * 24;
+      const delay = j * 45;
       if (!this.skipping && ++this.dealt % 3 === 0) setTimeout(() => this.sfx.play('deal'), delay);
-      return this.tween(680, u => {
-        if (c.el.style.visibility !== 'visible') c.el.style.visibility = 'visible';
+      return this.tween(800, u => {
+        if (u > 0) c.el.classList.remove('stacked');
         const mx = lerp(sx, c.tx, 0.5), my = Math.min(sy, c.ty) - 80 - Math.abs(c.tx - sx) * 0.1;
         const a = (1 - u) * (1 - u), bb = 2 * (1 - u) * u, d = u * u;
         c.x = a * sx + bb * mx + d * c.tx;
         c.y = a * sy + bb * my + d * c.ty;
-        c.z = lerp(z, 0, u) + Math.sin(Math.PI * u) * 140;
+        c.z = lerp(sz, 0, u) + Math.sin(Math.PI * u) * 140;
         c.s = lerp(s0, 1, u);
         c.rz = lerp(srz, 0, u) + Math.sin(Math.PI * u) * swirl;
         c.rx = Math.sin(Math.PI * u) * 18;
         this.applyCard(c);
       }, Ease.outCubic, delay).then(() => this.landCard(c));
     }));
+  }
+
+  /* Hides the part of a card below a line (the tear of its pack), in card coordinates. */
+  clipBelow(c, lineY) {
+    const h = c.h * c.s;
+    const hidden = clamp((c.y + h / 2 - lineY) / h, 0, 1);
+    c.el.style.clipPath = hidden > 0 ? `inset(0 0 ${(hidden * 100).toFixed(2)}% 0)` : '';
   }
 
   tierTitle(t) {
@@ -4339,14 +4578,21 @@ class BoosterOpener {
     const picked = this.cards.filter(c => this.selection.has(c));
     picked.forEach(c => { c.collected = true; c.el.classList.remove('selected'); });
     this.addToCollection(picked.map(c => c.pull));
-    this.emit('pick', { booster: this.def.name, index: this.current, picked: picked.map(c => c.pull), pulls: this.pulls });
     const leaving = this.cards;
+    const pulls = this.pulls;
     this.cards = [];
     this.selection.clear();
     this.root.classList.remove('bo-picking');
-    this.dismissCards(leaving);
+    this.dismissCards(leaving, this.draft ? this.passTo : null);
+    if (this.draft) {
+      this.state = 'waiting';
+      this.updateHud();
+      this.emit('pick', { booster: this.def.name, index: this.current, picked: picked.map(c => c.pull), pulls });
+      return;
+    }
     this.state = 'done';
     this.updateHud();
+    this.emit('pick', { booster: this.def.name, index: this.current, picked: picked.map(c => c.pull), pulls });
     if (this.nextIndex() >= 0) {
       const gen = this.gen;
       setTimeout(() => { if (gen === this.gen && this.state === 'done') this.newPack(); }, 650);
@@ -4478,7 +4724,7 @@ class BoosterOpener {
 
   updateHud() {
     const s = this.state;
-    const more = this.nextIndex() >= 0;
+    const more = !this.draft && this.nextIndex() >= 0;
     const picking = s === 'picking';
     const need = picking ? this.picksNeeded() : 0;
     const picksMode = this.def && this.def.picks > 0;
@@ -4487,13 +4733,14 @@ class BoosterOpener {
     this.btnConfirm.disabled = this.selection.size !== need;
     this.btnConfirm.textContent = need > 1 ? `Confirm picks (${this.selection.size}/${need})` : 'Confirm pick';
     this.btnAgain.hidden = !(s === 'done' && more && !picksMode);
-    this.btnCollection.hidden = this.together || (this.collectionView
+    this.btnCollection.hidden = this.together || this.draft || (this.collectionView
       ? !(s === 'done' || s === 'finished')
       : !(((s === 'done' && !more) || s === 'finished') && this.collection.length > 0));
-    this.btnCopyList.hidden = !(this.together && (s === 'done' || s === 'finished') && this.collection.length > 0);
+    this.btnCopyList.hidden = !((this.together || this.poolShown) && (s === 'done' || s === 'finished') && this.collection.length > 0);
     let text = '';
-    if (picking) text = need > 1 ? `Choose ${need} cards` : 'Choose a card';
-    else if (this.together && s === 'done' && this.cards.length) text = `${this.cards.length.toLocaleString('en-US')} cards`;
+    if (picking) text = need > 1 ? `Choose ${need} cards` : this.draft ? 'Choose a card · click it again to take it' : 'Choose a card';
+    else if (s === 'waiting') text = this.waitText;
+    else if ((this.together || this.poolShown) && s === 'done' && this.cards.length) text = `${this.cards.length.toLocaleString('en-US')} cards`;
     else if ((s === 'done' && !more) || s === 'finished') text = 'All packs opened';
     this.hudText.textContent = text;
     this.hudText.hidden = !text;
@@ -4636,6 +4883,9 @@ function makeGenericWrapper(title, subtitle = '') {
    Game catalog. Cards always come from the game's TCG Arena card list. A game entry only adds
    what the card list does not hold: the boosters on sale, how each one is built (layouts),
    and the booster images.
+   sealed: { boosters (default number), remove }; draft: { boosters (default rounds), colors
+   (field of the cards holding their colours, used by the bots), remove }. "remove" takes
+   slots or cards out of the packs in that mode (see "remove" in the reference).
    ===================================================================== */
 /* MTG boosters, newest first: code, name, year, layout, last collector number of the main
    set (higher numbers are showcase variants and product exclusives). */
@@ -4798,6 +5048,7 @@ const MTG_GAME = {
   name: 'Magic: The Gathering',
   game: 'https://valcur.github.io/TCG-Arena-MTG/Game_MTG.json',
   sealed: { boosters: 6 },
+  draft: { boosters: 3, colors: 'Colors' },
   wrapper: '',
   wrappers: {},
   booster: {
@@ -4939,7 +5190,7 @@ const RIFTBOUND_GAME = {
   name: 'Riftbound',
   game: 'https://russeus.github.io/RB-TCG-Arena/Riftbound-Game.json',
   sealed: { boosters: 6 },
-  draft: { boosters: 3, remove: { slots: ['Rune or token'] } },
+  draft: { boosters: 3, colors: 'Domain', remove: { slots: ['Rune or token'] } },
   wrapper: '',
   booster: {
     reveal: 'auto',
@@ -5029,6 +5280,192 @@ function collectionDefinition(game, product) {
   const doc = sealedDefinition(game, [{ product, count: 'unlimited' }]);
   doc.name = `${game.name} · Collection`;
   return doc;
+}
+
+/* =====================================================================
+   Draft
+   DraftTable holds the rules, without any display: every seat opens a pack each round, takes a
+   card from the pack in front of it and passes the rest to its neighbour, to the left in rounds
+   1 and 3 (seat s gives to seat s + 1) and to the right in round 2. Packs passed to a seat wait
+   in its queue. The round ends when every pack is empty. It has no timer and no network: the
+   same table runs a solo draft in this page (LocalDraftHost, the other seats are bots) and can
+   run on the server for a draft between players.
+
+   A draft host is what the page talks to during a draft:
+     you             the player's seat
+     start()         deals the first round
+     pick(uids)      the player takes these cards from the pack in front of them
+     stop()          ends the draft early
+     on(event, fn)   events:
+       "pack"    { pack, fresh, from }  a pack is in front of the player. fresh: just opened by
+                                        the player (its wrapper is shown first); from: "left" or
+                                        "right", the side of the seat that passed it
+       "status"  { round, rounds, direction, seats: [{ name, bot, waiting, taken, takenRound }] }
+       "done"    { pool }               the draft is over; pool: the player's cards
+   A host for a draft between players will have the same members, the server running the table.
+   ===================================================================== */
+const DRAFT_SEATS = { min: 2, max: 8, standard: 8 };
+const DRAFT_MAX_ROUNDS = 6;
+const DRAFT_BOT_MS = [450, 1500];
+
+class DraftTable {
+  /* options: seats (number), rounds (number), picks (cards taken per turn, default 1),
+     roll(round, seat) → cards of a new pack, each with a unique "uid",
+     direction(round) → 1 (pass left) or -1 (pass right); default left, right, left… */
+  constructor(options) {
+    if (!(options.seats >= 2)) throw new Error('A draft needs at least 2 seats.');
+    this.n = options.seats;
+    this.rounds = options.rounds;
+    this.perTurn = Math.max(1, options.picks || 1);
+    this.roll = options.roll;
+    this.direction = options.direction || (r => (r % 2 ? -1 : 1));
+    this.round = -1;
+    this.done = false;
+    this.nextId = 1;
+    this.seats = Array.from({ length: this.n }, (_, i) => ({ index: i, queue: [], pool: [], taken: 0, takenRound: 0 }));
+    this.handlers = {};
+  }
+  on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
+  emit(ev, data) { (this.handlers[ev] || []).forEach(fn => fn(data)); }
+
+  start() { this.nextRound(); }
+
+  nextRound() {
+    this.round++;
+    if (this.round >= this.rounds) {
+      this.done = true;
+      this.emit('done', { pools: this.seats.map(s => s.pool) });
+      return;
+    }
+    this.seats.forEach(s => {
+      s.takenRound = 0;
+      const cards = this.roll(this.round, s.index);
+      s.queue = cards.length ? [{ id: this.nextId++, round: this.round, opener: s.index, cards, taken: 0 }] : [];
+    });
+    this.emit('round', { round: this.round, direction: this.direction(this.round) });
+    if (this.seats.every(s => !s.queue.length)) { this.nextRound(); return; }
+    this.seats.forEach(s => { if (s.queue.length) this.emit('pack', { seat: s.index, pack: s.queue[0] }); });
+  }
+
+  /* Pack in front of a seat, or null while it waits. */
+  current(seat) { return this.seats[seat].queue[0] || null; }
+
+  /* The seat takes these cards (uids) from the pack in front of it; the rest of the pack goes
+     to its neighbour. Returns the cards taken. */
+  pick(seat, uids) {
+    const s = this.seats[seat];
+    const pack = s && s.queue[0];
+    if (!pack || this.done) throw new Error('There is no pack to pick from.');
+    const want = Math.min(this.perTurn, pack.cards.length);
+    const ids = [...new Set(asArray(uids))];
+    if (ids.length !== want) throw new Error(want > 1 ? `Take ${want} cards.` : 'Take one card.');
+    const taken = ids.map(uid => {
+      const i = pack.cards.findIndex(c => c.uid === uid);
+      if (i < 0) throw new Error('That card is not in the pack.');
+      return pack.cards[i];
+    });
+    pack.cards = pack.cards.filter(c => !taken.includes(c));
+    pack.taken++;
+    s.pool.push(...taken);
+    s.taken += taken.length;
+    s.takenRound += taken.length;
+    s.queue.shift();
+    this.emit('picked', { seat, cards: taken, pack });
+    if (pack.cards.length) {
+      const to = (seat + this.direction(this.round) + this.n) % this.n;
+      const q = this.seats[to].queue;
+      q.push(pack);
+      if (q.length === 1) this.emit('pack', { seat: to, pack });
+    }
+    if (s.queue.length) this.emit('pack', { seat, pack: s.queue[0] });
+    if (this.seats.every(x => !x.queue.length)) this.nextRound();
+    return taken;
+  }
+}
+
+/* Card a bot takes from a pack: the highest tier first; after a few picks, cards of the two
+   colours it took most (rules.colors: field of the cards holding their colours) and colourless
+   cards score higher; unlimited cards (basic lands or runes) score lowest; a little noise keeps
+   bots from all drafting alike. Cards carry tierInfo (their tier). */
+function draftBotChoice(cards, pool, rules = {}) {
+  const colorsOf = c => (rules.colors ? asArray(getPath(c.card.raw || {}, rules.colors)).map(v => normKey(String(v))).filter(Boolean) : []);
+  const counts = new Map();
+  pool.forEach(c => colorsOf(c).forEach(k => counts.set(k, (counts.get(k) || 0) + 1)));
+  const main = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
+  let best = null, bestScore = -Infinity;
+  cards.forEach(c => {
+    let score = (c.tierInfo ? c.tierInfo.index : 0) * 10 + Math.random() * 6;
+    if (pool.length >= 3 && main.length) {
+      const cs = colorsOf(c);
+      score += !cs.length || cs.some(k => main.includes(k)) ? 7 : -3;
+    }
+    if (rules.unlimited && !c.card.placeholder && rules.unlimited(c.card.raw)) score -= 40;
+    if (score > bestScore) { bestScore = score; best = c; }
+  });
+  return best;
+}
+
+/* Solo draft: the player sits at seat 0, bots fill the other seats and take a card a moment
+   after a pack reaches them. options: seats, rounds, roll(round, seat), names (one per seat),
+   rules (for the bots: { colors, unlimited }), speed ([min, max] ms a bot takes to pick). */
+class LocalDraftHost {
+  constructor(options) {
+    this.you = 0;
+    this.names = options.names;
+    this.rules = options.rules || {};
+    this.speed = options.speed || DRAFT_BOT_MS;
+    this.handlers = {};
+    this.timers = new Map();
+    this.stopped = false;
+    this.table = new DraftTable({ seats: options.seats, rounds: options.rounds, roll: options.roll });
+    this.table.on('pack', ({ seat, pack }) => {
+      if (seat === this.you) {
+        const fresh = pack.taken === 0 && pack.opener === this.you;
+        const from = this.table.direction(this.table.round) > 0 ? 'right' : 'left';
+        this.emit('pack', { pack, fresh, from });
+      } else this.botTurn(seat);
+      this.status();
+    });
+    this.table.on('picked', () => this.status());
+    this.table.on('done', ({ pools }) => { this.status(); this.emit('done', { pool: pools[this.you] }); });
+  }
+  on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
+  emit(ev, data) { if (!this.stopped) (this.handlers[ev] || []).forEach(fn => fn(data)); }
+
+  start() { this.table.start(); }
+  stop() { this.stopped = true; this.timers.forEach(t => clearTimeout(t)); this.timers.clear(); }
+  pick(uids) { if (!this.stopped) this.table.pick(this.you, uids); }
+
+  botTurn(seat) {
+    if (this.stopped || this.timers.has(seat)) return;
+    const pack = this.table.current(seat);
+    if (!pack) return;
+    const [lo, hi] = this.speed;
+    const wait = lo + Math.random() * (hi - lo) * Math.min(1, pack.cards.length / 10 + 0.3);
+    this.timers.set(seat, setTimeout(() => {
+      this.timers.delete(seat);
+      if (this.stopped || this.table.current(seat) !== pack) return;
+      const choice = draftBotChoice(pack.cards, this.table.seats[seat].pool, this.rules);
+      this.table.pick(seat, [choice.uid]);
+    }, wait));
+  }
+
+  status() {
+    if (this.statusQueued) return;
+    this.statusQueued = true;
+    queueMicrotask(() => {
+      this.statusQueued = false;
+      const t = this.table;
+      const round = clamp(t.round, 0, t.rounds - 1);
+      this.emit('status', {
+        round,
+        rounds: t.rounds,
+        direction: t.direction(round),
+        done: t.done,
+        seats: t.seats.map(s => ({ name: this.names[s.index], bot: s.index !== this.you, waiting: s.queue.length, taken: s.taken, takenRound: s.takenRound }))
+      });
+    });
+  }
 }
 
 /* =====================================================================
@@ -5905,20 +6342,30 @@ const TEMPLATES = {
 
   const app = {
     screen: '', game: null, mode: 'sealed', product: null, custom: false, hoverArt: '',
-    products: [], productsFor: '', picked: [], search: '',
+    products: [], productsFor: '', pickedBy: { sealed: [], draftsolo: [] }, search: '', draftSeats: DRAFT_SEATS.standard,
     doc: null, prepared: [], inspect: 0, overrides: { wrappers: {}, cardBack: null }, messages: []
   };
+  /* The sealed and the solo draft share the booster picker; each keeps its own boosters. */
+  const isDraft = () => app.mode === 'draftsolo';
+  Object.defineProperty(app, 'picked', {
+    get() { return app.pickedBy[isDraft() ? 'draftsolo' : 'sealed']; },
+    set(v) { app.pickedBy[isDraft() ? 'draftsolo' : 'sealed'] = v; }
+  });
   /* A sealed holds at most SEALED_MAX_CARDS cards: the number of boosters allowed depends on
      the size of their packs. */
   const SEALED_MAX_CARDS = 180;
   const packSizes = new Map();
   /* Expected number of cards in a pack of a booster (average over its pack variants). */
   function packSize(game, product) {
-    const key = `${game.id}:${product.id}`;
+    const mode = isDraft() ? 'draft' : 'sealed';
+    const key = `${game.id}:${product.id}:${mode}`;
     if (!packSizes.has(key)) {
       let n = 14;
       try {
-        const def = normalizeDefinition(deepMerge(deepMerge({}, game.booster || {}), product.definition || {}));
+        const doc = sealedDefinition(game, [{ product, count: 1 }], mode);
+        const base = Object.assign({}, doc, doc.boosters[0]);
+        delete base.boosters;
+        const def = normalizeDefinition(base);
         const total = def.packs.reduce((t, pk) => t + pk.weight, 0) || 1;
         const expected = c => (c.fixed != null ? c.fixed : c.dist.reduce((a, [k, w]) => a + k * w, 0) / (c.dist.reduce((a, [, w]) => a + w, 0) || 1));
         n = def.packs.reduce((t, pk) => t + pk.weight / total * pk.slots.reduce((a, sl) => a + sl.chance * expected(sl.count), 0), 0);
@@ -5928,9 +6375,12 @@ const TEMPLATES = {
     return packSizes.get(key);
   }
   const pickedCards = () => app.picked.reduce((n, p) => n + p.count * packSize(app.game, p.product), 0);
-  /* Boosters of a product that still fit in the sealed. */
-  const roomFor = product => Math.floor((SEALED_MAX_CARDS - pickedCards()) / packSize(app.game, product) + 1e-6);
-  const maxFor = product => Math.max(1, Math.floor(SEALED_MAX_CARDS / packSize(app.game, product) + 1e-6));
+  /* Boosters of a product that still fit: a sealed is limited in cards, a draft in boosters per
+     player (rounds). */
+  const roomFor = product => (isDraft()
+    ? DRAFT_MAX_ROUNDS - app.picked.reduce((n, p) => n + p.count, 0)
+    : Math.floor((SEALED_MAX_CARDS - pickedCards()) / packSize(app.game, product) + 1e-6));
+  const maxFor = product => (isDraft() ? DRAFT_MAX_ROUNDS : Math.max(1, Math.floor(SEALED_MAX_CARDS / packSize(app.game, product) + 1e-6)));
   const SCREENS = { games: 'scrGames', modes: 'scrModes', sealed: 'scrSealed', collection: 'scrCollection' };
   const params = new URLSearchParams(location.search);
   const plural = (n, word, many = `${word}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? word : many}`;
@@ -6000,6 +6450,7 @@ const TEMPLATES = {
     closeDialog(null);
     closeColView();
     if (app.screen === 'opening' && name !== 'opening') {
+      stopDraft();
       opener.unload();
       opener.setCollectionView(null);
       app.prepared = [];
@@ -6009,7 +6460,7 @@ const TEMPLATES = {
     app.screen = name;
     $('screens').classList.toggle('show', name !== 'opening');
     Object.entries(SCREENS).forEach(([k, id]) => $(id).classList.toggle('active', k === name));
-    $('btnRestart').hidden = name !== 'opening' || app.mode === 'collection';
+    $('btnRestart').hidden = name !== 'opening' || app.mode === 'collection' || isDraft();
     renderCrumbs();
     if (name === 'games') renderGames();
     if (name === 'modes') renderModes();
@@ -6024,18 +6475,20 @@ const TEMPLATES = {
     else {
       const opening = app.screen === 'opening';
       if (app.game && app.screen !== 'games') items.push({ label: app.game.name, go: 'modes' });
-      if (app.screen === 'sealed' || (opening && app.mode === 'sealed')) items.push({ label: 'Sealed', go: 'sealed' });
+      if (app.screen === 'sealed' || (opening && (app.mode === 'sealed' || isDraft()))) items.push({ label: isDraft() ? 'Draft solo' : 'Sealed', go: 'sealed' });
       if (app.screen === 'collection' || (opening && app.mode === 'collection')) items.push({ label: 'Collection', go: 'collection' });
-      if (opening) items.push({ label: app.mode === 'collection' && app.product ? app.product.name : 'Opening' });
+      if (opening) items.push({ label: app.mode === 'collection' && app.product ? app.product.name : isDraft() ? 'Draft' : 'Opening' });
     }
     $('crumbs').innerHTML = items.map((it, i) => {
       const last = i === items.length - 1;
       return `${i ? '<span class="sep">/</span>' : ''}<button type="button"${last ? ' class="on" aria-current="page"' : ''} data-go="${last ? '' : it.go || ''}">${esc(it.label)}</button>`;
     }).join('');
   }
-  $('crumbs').addEventListener('click', e => {
+  $('crumbs').addEventListener('click', async e => {
     const b = e.target.closest('button[data-go]');
-    if (b && b.dataset.go) showScreen(b.dataset.go);
+    if (!b || !b.dataset.go) return;
+    if (!(await leaveDraftOk())) return;
+    showScreen(b.dataset.go);
   });
 
   /* ----- Games ----- */
@@ -6043,7 +6496,7 @@ const TEMPLATES = {
     $('gamesGrid').innerHTML = GAMES.map(g => `
       <button type="button" class="game-tile" data-game="${esc(g.id)}">
         <span class="gt-art"></span>
-        <span class="gt-info"><span class="gt-name">${esc(g.name)}</span><span class="gt-meta">Sealed · Collection · Draft soon</span></span>
+        <span class="gt-info"><span class="gt-name">${esc(g.name)}</span><span class="gt-meta">Collection · Sealed · Draft solo</span></span>
       </button>`).join('');
     GAMES.forEach(async g => {
       const art = gameArt(await gameFile(g));
@@ -6065,7 +6518,7 @@ const TEMPLATES = {
   function selectGame(id, screen = 'modes') {
     const game = GAMES.find(g => g.id === id);
     if (!game) return false;
-    if (app.game !== game) { app.game = game; app.picked = []; app.search = ''; $('productSearch').value = ''; }
+    if (app.game !== game) { app.game = game; app.pickedBy = { sealed: [], draftsolo: [] }; app.search = ''; $('productSearch').value = ''; }
     showScreen(screen);
     return true;
   }
@@ -6075,6 +6528,7 @@ const TEMPLATES = {
     const g = app.game;
     $('modesTitle').textContent = g.name;
     $('sealedMeta').textContent = `${plural((g.sealed && g.sealed.boosters) || 6, 'booster')} by default`;
+    $('draftMeta').textContent = `${DRAFT_SEATS.standard} players · ${plural((g.draft && g.draft.boosters) || 3, 'booster')} each by default`;
     const meta = $('collectionMeta');
     if (col.game !== g) meta.textContent = '';
     loadCollection(g).then(() => {
@@ -6084,6 +6538,7 @@ const TEMPLATES = {
     }, () => { meta.textContent = ''; });
   }
   document.querySelector('[data-mode="sealed"]').addEventListener('click', () => { app.mode = 'sealed'; showScreen('sealed'); });
+  document.querySelector('[data-mode="draftsolo"]').addEventListener('click', () => { app.mode = 'draftsolo'; showScreen('sealed'); });
   document.querySelector('[data-mode="collection"]').addEventListener('click', () => { app.mode = 'collection'; showScreen('collection'); });
 
   /* ----- Sealed setup ----- */
@@ -6091,12 +6546,21 @@ const TEMPLATES = {
     if (!Array.isArray(game.products) || !game.products.length) throw new Error(`${game.name}: no booster list.`);
     return game.products;
   }
-  const defaultCount = game => Math.max(1, (game.sealed && game.sealed.boosters) || 6);
+  const defaultCount = game => (isDraft()
+    ? clamp((game.draft && game.draft.boosters) || 3, 1, DRAFT_MAX_ROUNDS)
+    : Math.max(1, (game.sealed && game.sealed.boosters) || 6));
   const totalPicked = () => app.picked.reduce((n, p) => n + p.count, 0);
   const kindOf = (game, p) => ((game.templates || {})[p.template] || {}).label || 'Booster';
 
   function enterSealed() {
     const game = app.game;
+    const draft = isDraft();
+    $('setupTitle').textContent = draft ? 'Draft solo' : 'Sealed';
+    $('setupLead').textContent = draft
+      ? 'Choose the boosters each player opens, one per round, in this order. Bots fill the other seats.'
+      : 'Choose the boosters to open. Mix sets as you like, as for a prerelease.';
+    $('pickedTitle').textContent = draft ? 'Boosters per player' : 'Your boosters';
+    $('draftOpts').hidden = !draft;
     loadProducts(game, () => {
       if (app.game !== game || app.screen !== 'sealed') return;
       if (!app.picked.length && app.products.length) app.picked = [{ product: app.products[0], count: Math.min(defaultCount(game), maxFor(app.products[0])) }];
@@ -6167,11 +6631,26 @@ const TEMPLATES = {
         <button type="button" class="pick-x" data-del="${i}" aria-label="Remove" title="Remove">×</button>
       </div>`;
     }).join('') : '<div class="prod-empty">Click a booster on the left to add it.</div>';
-    $('pickedHint').textContent = total ? `${plural(total, 'booster')} · about ${Math.round(pickedCards())} / ${SEALED_MAX_CARDS} cards` : '';
-    $('btnStartSealed').textContent = total ? `Open ${plural(total, 'booster')}` : 'Open';
+    if (isDraft()) {
+      $('pickedHint').textContent = total ? `${plural(total, 'round')} · about ${Math.round(pickedCards())} cards for you` : '';
+      $('btnStartSealed').textContent = 'Start draft';
+      $('draftSeats').textContent = app.draftSeats;
+      $('draftSeatsHint').textContent = `You and ${plural(app.draftSeats - 1, 'bot')}`;
+      $('draftOpts').querySelector('[data-seats="-1"]').disabled = app.draftSeats <= DRAFT_SEATS.min;
+      $('draftOpts').querySelector('[data-seats="1"]').disabled = app.draftSeats >= DRAFT_SEATS.max;
+    } else {
+      $('pickedHint').textContent = total ? `${plural(total, 'booster')} · about ${Math.round(pickedCards())} / ${SEALED_MAX_CARDS} cards` : '';
+      $('btnStartSealed').textContent = total ? `Open ${plural(total, 'booster')}` : 'Open';
+    }
     $('btnStartSealed').disabled = !total;
     $('btnClearPicked').disabled = !total;
   }
+  $('draftOpts').addEventListener('click', e => {
+    const b = e.target.closest('[data-seats]');
+    if (!b) return;
+    app.draftSeats = clamp(app.draftSeats + Number(b.dataset.seats), DRAFT_SEATS.min, DRAFT_SEATS.max);
+    renderPicked();
+  });
 
   function addProduct(id, count = 1, replace = false) {
     const p = app.products.find(x => x.id === id);
@@ -6179,7 +6658,10 @@ const TEMPLATES = {
     if (replace) app.picked = [{ product: p, count: Math.min(count, maxFor(p)) }];
     else {
       const room = roomFor(p);
-      if (room <= 0) { toast(`A sealed holds ${SEALED_MAX_CARDS} cards at most (${plural(maxFor(p), 'booster')} of ${p.name}).`, 'warning'); return; }
+      if (room <= 0) {
+        toast(isDraft() ? `A draft has ${DRAFT_MAX_ROUNDS} rounds at most.` : `A sealed holds ${SEALED_MAX_CARDS} cards at most (${plural(maxFor(p), 'booster')} of ${p.name}).`, 'warning');
+        return;
+      }
       const row = app.picked.find(x => x.product === p);
       if (row) row.count += Math.min(count, room);
       else app.picked.push({ product: p, count: Math.min(count, room) });
@@ -6215,8 +6697,11 @@ const TEMPLATES = {
   $('btnClearPicked').addEventListener('click', () => { app.picked = []; renderProducts(); renderPicked(); });
   $('btnStartSealed').addEventListener('click', () => {
     if (!totalPicked()) return;
-    app.mode = 'sealed';
-    app.doc = sealedDefinition(app.game, app.picked);
+    if (isDraft()) {
+      app.doc = sealedDefinition(app.game, app.picked, 'draft');
+      app.doc.name = `${app.game.name} · Draft solo`;
+      app.doc.picks = 1;
+    } else app.doc = sealedDefinition(app.game, app.picked);
     app.custom = false;
     app.inspect = 0;
     app.overrides = { wrappers: {}, cardBack: null };
@@ -7367,10 +7852,18 @@ const TEMPLATES = {
   btnOtherBoosters.hidden = true;
   btnOtherBoosters.addEventListener('click', e => { e.stopPropagation(); showScreen('collection'); });
   opener.hudEl.appendChild(btnOtherBoosters);
+  const btnNewDraft = document.createElement('button');
+  btnNewDraft.type = 'button';
+  btnNewDraft.className = 'bo-btn secondary';
+  btnNewDraft.textContent = 'New draft';
+  btnNewDraft.hidden = true;
+  btnNewDraft.addEventListener('click', e => { e.stopPropagation(); showScreen('sealed'); });
+  opener.hudEl.appendChild(btnNewDraft);
   const refreshEnd = () => {
     const game = app.game && !app.custom && app.screen === 'opening' && opener.packs.length;
     btnNewSealed.hidden = !(game && app.mode === 'sealed' && opener.nextIndex() < 0 && (opener.state === 'done' || opener.state === 'finished'));
     btnOtherBoosters.hidden = !(game && app.mode === 'collection' && opener.state === 'done');
+    btnNewDraft.hidden = !(game && isDraft() && opener.poolShown && opener.state === 'done');
   };
   ['loaded', 'hud', 'finished'].forEach(ev => opener.on(ev, refreshEnd));
   opener.on('collect', e => {
@@ -7399,7 +7892,9 @@ const TEMPLATES = {
     try {
       if (saved) await loadCollection(app.game);
       opener.setCollectionView(saved ? savedCollectionView : null);
-      app.prepared = await opener.load(defs.map(d => ({ definition: d, count: d.count })), app.overrides, { together: app.mode === 'sealed' && !app.custom });
+      const drafting = isDraft() && !app.custom;
+      app.prepared = await opener.load(defs.map(d => ({ definition: d, count: d.count })), app.overrides, { together: app.mode === 'sealed' && !app.custom, draft: drafting });
+      if (drafting) beginDraft();
       app.inspect = clamp(app.inspect, 0, app.prepared.length - 1);
       const multi = app.prepared.length > 1;
       showMessages(app.prepared.flatMap(p => p.messages.map(m => ({ level: m.level, text: multi ? `${p.def.name}: ${m.text}` : m.text }))));
@@ -7412,6 +7907,116 @@ const TEMPLATES = {
     busy(null);
     $('btnApply').disabled = false;
     refreshEnd();
+  }
+
+  /* ----- Solo draft -----
+     The draft host deals the packs; the opener shows the player's pack: a new round's pack as a
+     wrapper to open, a pack passed by a neighbour as face-up cards sliding in from its side.
+     The player's pick goes back to the host; when every pack is empty, the opener lays out the
+     cards taken. The bar under the top bar shows the table: who holds packs and how many cards
+     each seat took. */
+  const draft = { host: null, session: 0, order: [], names: [], status: null, lastPick: 0, uid: 0 };
+  const PACK_PAUSE_MS = 420;
+
+  function beginDraft() {
+    stopDraft();
+    const game = app.game;
+    const session = ++draft.session;
+    const order = app.picked.flatMap((p, i) => Array(p.count).fill(i));
+    const seats = clamp(app.draftSeats, DRAFT_SEATS.min, DRAFT_SEATS.max);
+    const rules = listRulesOf(game);
+    draft.order = order;
+    draft.names = Array.from({ length: seats }, (_, i) => (i ? `Bot ${i}` : 'You'));
+    draft.status = null;
+    draft.lastPick = 0;
+    const roll = round => {
+      const pk = opener.packs[order[round]];
+      const model = pk.prepared.model, def = pk.prepared.def;
+      return model.roll()
+        .filter(pl => !(def.list.exclude && !pl.card.placeholder && def.list.exclude(pl.card.raw)))
+        .map(pl => Object.assign(pl, { uid: ++draft.uid, tierInfo: model.tier(pl.tier), booster: def.name }));
+    };
+    const host = new LocalDraftHost({
+      seats, rounds: order.length, roll, names: draft.names,
+      rules: { colors: (game.draft && game.draft.colors) || '', unlimited: rules.unlimited }
+    });
+    draft.host = host;
+    const later = (fn, pause = PACK_PAUSE_MS) => {
+      const wait = Math.max(0, draft.lastPick + pause - performance.now());
+      setTimeout(() => { if (session === draft.session) fn(); }, wait);
+    };
+    host.on('pack', ({ pack, fresh, from }) => later(() => {
+      const cards = [...pack.cards];
+      if (fresh) opener.openGiven(order[pack.round], cards);
+      else opener.showPack(cards, from, true);
+    }, fresh ? 900 : PACK_PAUSE_MS));
+    host.on('status', st => {
+      draft.status = st;
+      opener.passTo = st.direction > 0 ? 'left' : 'right';
+      renderDraftBar();
+    });
+    host.on('done', ({ pool }) => later(() => { opener.showPool(pool); renderDraftBar(); }, 700));
+    opener.opts.insetTop = topBar + 46;
+    opener.resize();
+    $('draftBar').hidden = false;
+    host.start();
+  }
+
+  function stopDraft() {
+    draft.session++;
+    if (draft.host) draft.host.stop();
+    draft.host = null;
+    draft.status = null;
+    $('draftBar').hidden = true;
+    if (opener.opts.insetTop !== topBar) { opener.opts.insetTop = topBar; opener.resize(); }
+  }
+
+  /* True while a draft is under way (packs still to pick from). */
+  const draftRunning = () => !!(draft.host && draft.status && !draft.status.done);
+
+  async function leaveDraftOk() {
+    if (!draftRunning() || app.screen !== 'opening') return true;
+    const go = await dialog({
+      title: 'Leave the draft?',
+      body: '<p>The draft is not over: leaving it loses the cards you took.</p>',
+      buttons: [{ label: 'Stay' }, { label: 'Leave the draft', value: 'leave', cls: 'btn-pri' }]
+    });
+    return go === 'leave';
+  }
+  window.addEventListener('beforeunload', e => { if (draftRunning() && app.screen === 'opening') { e.preventDefault(); e.returnValue = ''; } });
+
+  opener.on('pick', e => {
+    if (!draft.host || !isDraft() || app.custom) return;
+    draft.lastPick = performance.now();
+    draft.host.pick(e.picked.map(p => p.uid));
+  });
+
+  function renderDraftBar() {
+    const st = draft.status;
+    if (!st || $('draftBar').hidden) return;
+    const n = st.seats.length;
+    const dir = st.direction;
+    const you = st.seats[0];
+    if (st.done) {
+      $('dbRound').textContent = 'Draft over';
+      $('dbInfo').textContent = `${plural(you.taken, 'card')} taken`;
+    } else {
+      $('dbRound').textContent = `Round ${st.round + 1} of ${st.rounds}`;
+      $('dbInfo').textContent = `${you.waiting ? `Pick ${you.takenRound + 1}` : plural(you.takenRound, 'pick') + ' this round'} · passing ${dir > 0 ? 'left' : 'right'}`;
+    }
+    const arrow = st.done ? '' : `<span class="db-arrow" aria-hidden="true">${dir > 0 ? '›' : '‹'}</span>`;
+    $('dbSeats').innerHTML = st.seats.map((s, i) => {
+      const dots = s.waiting > 4 ? '<i></i><i></i><i></i><em>+' + (s.waiting - 3) + '</em>' : '<i></i>'.repeat(s.waiting);
+      const title = `${s.name}: ${plural(s.taken, 'card')} taken${st.done ? '' : ` · ${plural(s.waiting, 'pack')} to pick from`}`;
+      return `${i ? arrow : ''}<span class="db-seat${i === 0 ? ' you' : ''}${!s.waiting && !st.done ? ' idle' : ''}" title="${esc(title)}">${esc(s.name)}<span class="packs">${dots}</span><span class="n">${s.taken}</span></span>`;
+    }).join('') + (n > 2 && !st.done ? `<span class="db-arrow" aria-hidden="true">${dir > 0 ? '↺' : '↻'}</span>` : '');
+    let wait = '';
+    if (!st.done && !you.waiting) {
+      const from = st.seats[(n - dir) % n];
+      wait = from.waiting ? `${from.name} is choosing a card…` : 'Waiting for the next pack…';
+    }
+    opener.waitText = wait;
+    if (opener.state === 'waiting') opener.updateHud();
   }
 
   /* Definition editor sessions: a file, an example or edited text, outside the game flow. */
@@ -7635,7 +8240,7 @@ const TEMPLATES = {
     if (url) setWrapper(url, Math.max(0, opener.current));
   });
 
-  /* ----- Start: ?def=<url> opens a definition, ?game=<id>[&mode=sealed|collection] opens a game,
+  /* ----- Start: ?def=<url> opens a definition, ?game=<id>[&mode=sealed|collection|draftsolo] opens a game,
      #id=<player ID> offers to use that ID ----- */
   (async () => {
     renderUserUi();
@@ -7646,8 +8251,9 @@ const TEMPLATES = {
       catch (e) { showMessages([{ level: 'error', text: e.message }]); }
     }
     const gameId = params.get('game'), mode = params.get('mode');
-    if (mode === 'sealed' || mode === 'collection') app.mode = mode;
-    if (gameId && selectGame(gameId, mode === 'sealed' || mode === 'collection' ? mode : 'modes')) return;
+    if (mode === 'sealed' || mode === 'collection' || mode === 'draftsolo') app.mode = mode;
+    const screen = { sealed: 'sealed', draftsolo: 'sealed', collection: 'collection' }[mode] || 'modes';
+    if (gameId && selectGame(gameId, screen)) return;
     showScreen('games');
   })();
 })();
