@@ -85,6 +85,7 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-msg{position:absolute;left:50%;top:calc(50% + var(--bo-inset,0px) / 2);transform:translate(-50%,-50%);max-width:min(520px,90%);padding:10px 14px;font-size:13px;color:var(--err-tx);background:linear-gradient(var(--error-bg),var(--error-bg)),rgba(31,29,52,.94);border:1px solid var(--error-border-color);border-radius:var(--r);box-shadow:0 .5rem 1rem rgba(0,0,0,.5)}
 .bo-msg[hidden]{display:none}
 .bo-root.bo-zoomed .bo-hud,.bo-root.bo-zoomed .bo-tray,.bo-root.bo-zoomed .bo-pile{opacity:0;pointer-events:none}
+.bo-root.bo-zoomed.bo-zoom-pick .bo-hud{opacity:1;z-index:1001}
 .bo-hud-text{font-size:13.5px;font-weight:600;color:var(--tx2);text-shadow:0 1px 8px rgba(0,0,0,.85)}
 .bo-root.bo-compact .bo-hud{bottom:14px;flex-wrap:wrap;gap:6px;padding:0 70px 0 12px}
 .bo-root.bo-compact .bo-btn{height:32px;padding:0 12px;font-size:13px}
@@ -922,7 +923,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
       <h3>Reveal and picks</h3>
       <p><code>reveal</code>: <code>"auto"</code> flips the cards by themselves, highest tiers last. <code>"click"</code> lets the player flip each card. A click (or Space) during the opening ends it at once; a click on the table during the reveal turns every card face up.</p>
       <p><code>horizontalTurn</code>: rotation applied to horizontal cards (<code>isHorizontal</code>) when they are shown full size: <code>90</code> (default), <code>-90</code> or <code>180</code>. On the table they keep the orientation of their image.</p>
-      <p><code>picks</code>: <code>0</code> (default) keeps every card of the pack. A number such as <code>1</code> makes the player choose that many cards once the pack is revealed (click to select, double-click to pick a single card, then <em>Confirm pick</em>); only the chosen cards go to the collection and the next pack opens by itself.</p>
+      <p><code>picks</code>: <code>0</code> (default) keeps every card of the pack. A number such as <code>1</code> makes the player choose that many cards once the pack is revealed (click a card to see it, then <em>Take this card</em>, or <em>Select this card</em> and <em>Confirm picks</em> when several are chosen; a double-click takes a single card at once); only the chosen cards go to the collection and the next pack opens by itself.</p>
       <p>Opened cards accumulate in the pile at the bottom right; clicking it shows the whole collection grouped by tier, and <em>Copy card list</em> copies it as TCG Arena reads it: one <code>COUNT CARDID</code> line per card, after one <code>* CARDID</code> line per unlimited card. Hovering a card enlarges it, right-click shows it full size.</p>
     </div>
   </section>
@@ -2552,6 +2553,7 @@ class BoosterOpener {
       <div class="bo-hud">
         <span class="bo-hud-text" hidden></span>
         <button type="button" class="bo-btn secondary" data-act="revealAll" hidden>Reveal all</button>
+        <button type="button" class="bo-btn" data-act="take" hidden>Take this card</button>
         <button type="button" class="bo-btn" data-act="confirm" hidden>Confirm pick</button>
         <button type="button" class="bo-btn" data-act="again" hidden>Open another pack</button>
         <button type="button" class="bo-btn" data-act="collection" hidden>View collection</button>
@@ -2576,6 +2578,7 @@ class BoosterOpener {
     this.hudText = r.querySelector('.bo-hud-text');
     this.trayEl = r.querySelector('.bo-tray');
     this.btnConfirm = r.querySelector('[data-act="confirm"]');
+    this.btnTake = r.querySelector('[data-act="take"]');
     this.pileEl = r.querySelector('.bo-pile');
     this.collectionEl = r.querySelector('.bo-collection');
     this.backdropEl = r.querySelector('.bo-backdrop');
@@ -2643,6 +2646,7 @@ class BoosterOpener {
       if (item) this.switchTo(Number(item.dataset.pack));
     });
     this.btnConfirm.addEventListener('click', e => { e.stopPropagation(); this.confirmPicks(); });
+    this.btnTake.addEventListener('click', e => { e.stopPropagation(); this.takeZoomed(); });
     this.pileEl.addEventListener('click', e => { e.stopPropagation(); this.openCollection(); });
     this.collectionEl.addEventListener('click', e => {
       e.stopPropagation();
@@ -2662,6 +2666,7 @@ class BoosterOpener {
       if (this.overUi(e.target)) return;
       const c = this.cardAt(...this.localPoint(e));
       if (!c || this.state !== 'picking' || this.picksNeeded() !== 1 || !c.revealed) return;
+      this.releaseZoom(c);
       this.selection = new Set([c]);
       this.refreshSelection();
       this.confirmPicks();
@@ -2961,6 +2966,7 @@ class BoosterOpener {
       try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
       ta.remove();
     }
+    if (ok) this.emit('copied', text);
     if (!btn) return ok;
     btn.textContent = ok ? 'Copied' : 'Copy failed';
     btn.classList.toggle('done', ok);
@@ -3050,14 +3056,16 @@ class BoosterOpener {
     const order = passTo ? [...cards].filter(c => !c.collected).sort((a, b) => side * (b.x - a.x)) : [];
     cards.forEach(c => {
       c.el.classList.remove('hovered', 'interactive', 'is-zoomed', 'rays-burst', 'selected');
+      c.s = (c.s || 1) * (c.zf || 1) * (c.hf || 1);
       c.hv = 0; c.hf = 1; c.pop = 0; c.zf = 1;
       c.tiltEl.style.transform = '';
       this.applyCardSize(c);
       if (passTo && !c.collected) {
-        const from = { x: c.x, y: c.y, rz: c.rz };
+        const from = { x: c.x, y: c.y, rz: c.rz, s: c.s };
         const toX = side * (this.W / 2 + c.w * 1.2);
         this.tween(460, k => {
           c.x = lerp(from.x, toX, k);
+          c.s = lerp(from.s, 1, k);
           c.y = from.y + Math.sin(Math.PI * k) * -20;
           c.rz = lerp(from.rz, side * 14, k);
           this.applyCard(c);
@@ -3548,8 +3556,10 @@ class BoosterOpener {
         if (this.def.reveal === 'auto') { this.revealAll(); return; }
         const next = this.cards.find(c => c.landed && !c.revealed && !c.flipping);
         if (next) this.reveal(next);
-      } else if (this.state === 'picking') this.confirmPicks();
-      else if (this.state === 'done' && this.nextIndex() >= 0 && !(this.def && this.def.picks > 0)) this.newPack();
+      } else if (this.state === 'picking') {
+        if (this.zoomed) this.takeZoomed();
+        else this.confirmPicks();
+      } else if (this.state === 'done' && this.nextIndex() >= 0 && !(this.def && this.def.picks > 0)) this.newPack();
     }
   }
 
@@ -3940,9 +3950,8 @@ class BoosterOpener {
   }
 
   /* A pack passed by a neighbour slides in from its side ("left" or "right"), face up, ready to
-     pick from. pulls carry tierInfo (their tier). takeLast: a pack of one card is taken by
-     itself a moment after it lands. */
-  showPack(pulls, from = 'right', takeLast = false) {
+     pick from. pulls carry tierInfo (their tier). */
+  showPack(pulls, from = 'right') {
     this.gen++;
     const gen = this.gen;
     this.skipping = false;
@@ -3986,14 +3995,6 @@ class BoosterOpener {
       this.state = 'picking';
       this.root.classList.add('bo-picking');
       this.updateHud();
-      if (takeLast && this.cards.length === 1) {
-        setTimeout(() => {
-          if (gen !== this.gen || this.state !== 'picking') return;
-          this.selection = new Set(this.cards);
-          this.refreshSelection();
-          this.confirmPicks();
-        }, 650);
-      }
     });
   }
 
@@ -4117,11 +4118,6 @@ class BoosterOpener {
     if (!c.landed) return;
     if (this.zoomed) { this.unzoom(); return; }
     if (!c.revealed) { this.reveal(c); return; }
-    if (this.state === 'picking') {
-      if (this.draft && this.selection.has(c) && this.picksNeeded() === 1) { this.confirmPicks(); return; }
-      this.toggleSelect(c);
-      return;
-    }
     this.zoom(c);
   }
 
@@ -4681,9 +4677,11 @@ class BoosterOpener {
     c.zNow = 1000;
     const rot = c.pull.card.horizontal ? this.def.horizontalTurn : 0;
     const turned = Math.abs(rot) % 180 === 90;
+    const room = this.state === 'picking' ? (this.root.classList.contains('bo-compact') ? 56 : 64) : 0;
+    const Hz = this.Hc - room;
     const target = turned
-      ? Math.min((this.Hc * 0.86) / c.w, (this.W * 0.86) / c.h)
-      : Math.min((this.Hc * 0.84) / c.h, (this.W * 0.82) / c.w);
+      ? Math.min((Hz * 0.86) / c.w, (this.W * 0.86) / c.h)
+      : Math.min((Hz * 0.84) / c.h, (this.W * 0.82) / c.w);
     const big = c.pull.card.zoomImage;
     if (big) {
       const img = c.el.querySelector('.bo-front > img');
@@ -4692,11 +4690,12 @@ class BoosterOpener {
     const from = { x: c.x, y: c.y, s: c.s, rz: c.rz, zf: c.zf || 1 };
     this.tween(380, (k) => {
       if (gen !== this.zoomGen) return;
-      c.x = lerp(from.x, 0, k); c.y = lerp(from.y, this.oy, k); c.s = lerp(from.s, 1, k); c.rz = lerp(from.rz, rot, k);
+      c.x = lerp(from.x, 0, k); c.y = lerp(from.y, this.oy - room / 2, k); c.s = lerp(from.s, 1, k); c.rz = lerp(from.rz, rot, k);
       c.zf = lerp(from.zf, target, k);
       this.applyCardSize(c);
       this.applyCard(c);
     }, Ease.outCubic);
+    this.updateHud();
   }
   unzoom(immediate = false) {
     const c = this.zoomed;
@@ -4708,6 +4707,7 @@ class BoosterOpener {
     c.el.classList.remove('is-zoomed');
     c.tilt.tx = 0; c.tilt.ty = 0;
     const done = () => { c.x = c.tx; c.y = c.ty; c.s = 1; c.rz = 0; c.zf = 1; c.zHold = c.flipping ? 890 : 0; this.applyCardSize(c); this.applyCard(c); c.zNow = null; };
+    this.updateHud();
     if (immediate) { done(); return; }
     c.zHold = 950;
     c.el.style.zIndex = '950';
@@ -4722,6 +4722,34 @@ class BoosterOpener {
     }, Ease.outCubic).then(() => { if (gen === this.zoomGen) done(); });
   }
 
+  /* Ends the zoom where the card stands (zoomed, or on its way back), for an animation that
+     takes the card from there. */
+  releaseZoom(c) {
+    this.zoomGen = (this.zoomGen || 0) + 1;
+    if (this.zoomed) this.zoomed.el.classList.remove('is-zoomed');
+    this.zoomed = null;
+    this.root.classList.remove('bo-zoomed');
+    if (c) { c.el.classList.remove('is-zoomed'); c.zHold = 0; c.zNow = null; }
+    this.updateHud();
+  }
+
+  /* Picking, from the zoomed card: it is taken (one card to choose), or added to or removed
+     from the selection (several cards to choose). */
+  takeZoomed() {
+    const c = this.zoomed;
+    if (!c || this.state !== 'picking') return;
+    if (this.picksNeeded() === 1) {
+      this.releaseZoom(c);
+      this.selection = new Set([c]);
+      this.refreshSelection();
+      this.confirmPicks();
+      return;
+    }
+    if (!this.selection.has(c) && this.selection.size >= this.picksNeeded()) return;
+    this.toggleSelect(c);
+    this.unzoom();
+  }
+
   updateHud() {
     const s = this.state;
     const more = !this.draft && this.nextIndex() >= 0;
@@ -4729,16 +4757,25 @@ class BoosterOpener {
     const need = picking ? this.picksNeeded() : 0;
     const picksMode = this.def && this.def.picks > 0;
     this.btnRevealAll.hidden = !(s === 'reveal' && this.def && this.def.reveal === 'click' && this.cards.some(c => !c.revealed));
-    this.btnConfirm.hidden = !picking;
+    const zoomPick = picking && !!this.zoomed;
+    this.root.classList.toggle('bo-zoom-pick', zoomPick);
+    this.btnTake.hidden = !zoomPick;
+    if (zoomPick) {
+      const has = this.selection.has(this.zoomed);
+      this.btnTake.textContent = need === 1 ? 'Take this card' : has ? 'Unselect this card' : 'Select this card';
+      this.btnTake.disabled = need > 1 && !has && this.selection.size >= need;
+    }
+    this.btnConfirm.hidden = !(picking && need > 1);
     this.btnConfirm.disabled = this.selection.size !== need;
-    this.btnConfirm.textContent = need > 1 ? `Confirm picks (${this.selection.size}/${need})` : 'Confirm pick';
+    this.btnConfirm.textContent = `Confirm picks (${this.selection.size}/${need})`;
     this.btnAgain.hidden = !(s === 'done' && more && !picksMode);
     this.btnCollection.hidden = this.together || this.draft || (this.collectionView
       ? !(s === 'done' || s === 'finished')
       : !(((s === 'done' && !more) || s === 'finished') && this.collection.length > 0));
     this.btnCopyList.hidden = !((this.together || this.poolShown) && (s === 'done' || s === 'finished') && this.collection.length > 0);
     let text = '';
-    if (picking) text = need > 1 ? `Choose ${need} cards` : this.draft ? 'Choose a card · click it again to take it' : 'Choose a card';
+    if (zoomPick) text = '';
+    else if (picking) text = need > 1 ? `Choose ${need} cards · click a card to see it` : 'Choose a card · click it to see it, double-click to take it';
     else if (s === 'waiting') text = this.waitText;
     else if ((this.together || this.poolShown) && s === 'done' && this.cards.length) text = `${this.cards.length.toLocaleString('en-US')} cards`;
     else if ((s === 'done' && !more) || s === 'finished') text = 'All packs opened';
@@ -6345,6 +6382,10 @@ const TEMPLATES = {
     products: [], productsFor: '', pickedBy: { sealed: [], draftsolo: [] }, search: '', draftSeats: DRAFT_SEATS.standard,
     doc: null, prepared: [], inspect: 0, overrides: { wrappers: {}, cardBack: null }, messages: []
   };
+  /* Solo draft under way: its host, the boosters of each round, the seat names, the last
+     status, when the player last picked, whether the final card list was copied. */
+  const draft = { host: null, session: 0, order: [], names: [], status: null, lastPick: 0, uid: 0, copied: false };
+  const PACK_PAUSE_MS = 420;
   /* The sealed and the solo draft share the booster picker; each keeps its own boosters. */
   const isDraft = () => app.mode === 'draftsolo';
   Object.defineProperty(app, 'picked', {
@@ -7863,8 +7904,9 @@ const TEMPLATES = {
     const game = app.game && !app.custom && app.screen === 'opening' && opener.packs.length;
     btnNewSealed.hidden = !(game && app.mode === 'sealed' && opener.nextIndex() < 0 && (opener.state === 'done' || opener.state === 'finished'));
     btnOtherBoosters.hidden = !(game && app.mode === 'collection' && opener.state === 'done');
-    btnNewDraft.hidden = !(game && isDraft() && opener.poolShown && opener.state === 'done');
+    btnNewDraft.hidden = !(game && isDraft() && opener.poolShown && opener.state === 'done' && draft.copied);
   };
+  opener.on('copied', () => { if (isDraft() && opener.poolShown) { draft.copied = true; refreshEnd(); } });
   ['loaded', 'hud', 'finished'].forEach(ev => opener.on(ev, refreshEnd));
   opener.on('collect', e => {
     if (app.mode === 'collection' && !app.custom && app.screen === 'opening') addPulls(e.pulls, app.product);
@@ -7915,8 +7957,6 @@ const TEMPLATES = {
      The player's pick goes back to the host; when every pack is empty, the opener lays out the
      cards taken. The bar under the top bar shows the table: who holds packs and how many cards
      each seat took. */
-  const draft = { host: null, session: 0, order: [], names: [], status: null, lastPick: 0, uid: 0 };
-  const PACK_PAUSE_MS = 420;
 
   function beginDraft() {
     stopDraft();
@@ -7929,6 +7969,7 @@ const TEMPLATES = {
     draft.names = Array.from({ length: seats }, (_, i) => (i ? `Bot ${i}` : 'You'));
     draft.status = null;
     draft.lastPick = 0;
+    draft.copied = false;
     const roll = round => {
       const pk = opener.packs[order[round]];
       const model = pk.prepared.model, def = pk.prepared.def;
@@ -7948,7 +7989,7 @@ const TEMPLATES = {
     host.on('pack', ({ pack, fresh, from }) => later(() => {
       const cards = [...pack.cards];
       if (fresh) opener.openGiven(order[pack.round], cards);
-      else opener.showPack(cards, from, true);
+      else opener.showPack(cards, from);
     }, fresh ? 900 : PACK_PAUSE_MS));
     host.on('status', st => {
       draft.status = st;
