@@ -86,6 +86,10 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-msg[hidden]{display:none}
 .bo-root.bo-zoomed .bo-hud,.bo-root.bo-zoomed .bo-tray,.bo-root.bo-zoomed .bo-pile{opacity:0;pointer-events:none}
 .bo-root.bo-zoomed.bo-zoom-pick .bo-hud{opacity:1;z-index:1001}
+.bo-root.bo-picking .bo-card.is-zoomed .bo-face{filter:none}
+.bo-card.is-zoomed.take{--ts:1.03}
+.bo-root .bo-card.is-zoomed.take .bo-face{box-shadow:0 0 0 max(4px,calc(var(--w) * .018)) var(--main-color),0 0 calc(var(--w) * .24) rgba(var(--main-color-rgb),.85)}
+.bo-hud-text.go{padding:8px 16px;color:#fff;background:var(--main-color);border-radius:var(--r);text-shadow:none;box-shadow:0 .5rem 1rem rgba(0,0,0,.45)}
 .bo-hud-text{font-size:13.5px;font-weight:600;color:var(--tx2);text-shadow:0 1px 8px rgba(0,0,0,.85)}
 .bo-root.bo-compact .bo-hud{bottom:14px;flex-wrap:wrap;gap:6px;padding:0 70px 0 12px}
 .bo-root.bo-compact .bo-btn{height:32px;padding:0 12px;font-size:13px}
@@ -149,7 +153,7 @@ img{-webkit-user-drag:none;user-select:none}
 
 .bo-card{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);margin:calc(var(--h) / -2) 0 0 calc(var(--w) / -2);transform-style:preserve-3d;pointer-events:none;visibility:hidden;--cr:calc(var(--w) * .05);transition:opacity .25s}
 .bo-card-tilt{position:absolute;inset:0;transform-style:preserve-3d}
-.bo-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transform:translateY(var(--sy,0px)) rotateY(var(--flip,0deg));transition:transform .22s ease-out}
+.bo-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transform:translateY(var(--sy,0px)) rotateY(var(--flip,0deg)) scale(var(--ts,1));transition:transform .22s ease-out}
 .bo-card.is-flipping .bo-card-inner{transition:transform .78s cubic-bezier(.25,1.4,.45,1)}
 .bo-card.selected{--sy:calc(var(--h) * -.05)}
 .bo-card.selected .bo-face{box-shadow:0 0 0 max(2px,calc(var(--w) * .018)) var(--main-color),0 0 calc(var(--w) * .2) rgba(var(--main-color-rgb),.6)}
@@ -923,7 +927,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
       <h3>Reveal and picks</h3>
       <p><code>reveal</code>: <code>"auto"</code> flips the cards by themselves, highest tiers last. <code>"click"</code> lets the player flip each card. A click (or Space) during the opening ends it at once; a click on the table during the reveal turns every card face up.</p>
       <p><code>horizontalTurn</code>: rotation applied to horizontal cards (<code>isHorizontal</code>) when they are shown full size: <code>90</code> (default), <code>-90</code> or <code>180</code>. On the table they keep the orientation of their image.</p>
-      <p><code>picks</code>: <code>0</code> (default) keeps every card of the pack. A number such as <code>1</code> makes the player choose that many cards once the pack is revealed (click a card to see it, then <em>Take this card</em>, or <em>Select this card</em> and <em>Confirm picks</em> when several are chosen; a double-click takes a single card at once); only the chosen cards go to the collection and the next pack opens by itself.</p>
+      <p><code>picks</code>: <code>0</code> (default) keeps every card of the pack. A number such as <code>1</code> makes the player choose that many cards once the pack is revealed (click a card to see it, then click the zoomed card to take it, or to select it before <em>Confirm picks</em> when several are chosen; a click outside goes back; a double-click takes a single card at once); only the chosen cards go to the collection and the next pack opens by itself.</p>
       <p>Opened cards accumulate in the pile at the bottom right; clicking it shows the whole collection grouped by tier, and <em>Copy card list</em> copies it as TCG Arena reads it: one <code>COUNT CARDID</code> line per card, after one <code>* CARDID</code> line per unlimited card. Hovering a card enlarges it, right-click shows it full size.</p>
     </div>
   </section>
@@ -2553,7 +2557,6 @@ class BoosterOpener {
       <div class="bo-hud">
         <span class="bo-hud-text" hidden></span>
         <button type="button" class="bo-btn secondary" data-act="revealAll" hidden>Reveal all</button>
-        <button type="button" class="bo-btn" data-act="take" hidden>Take this card</button>
         <button type="button" class="bo-btn" data-act="confirm" hidden>Confirm pick</button>
         <button type="button" class="bo-btn" data-act="again" hidden>Open another pack</button>
         <button type="button" class="bo-btn" data-act="collection" hidden>View collection</button>
@@ -2578,7 +2581,6 @@ class BoosterOpener {
     this.hudText = r.querySelector('.bo-hud-text');
     this.trayEl = r.querySelector('.bo-tray');
     this.btnConfirm = r.querySelector('[data-act="confirm"]');
-    this.btnTake = r.querySelector('[data-act="take"]');
     this.pileEl = r.querySelector('.bo-pile');
     this.collectionEl = r.querySelector('.bo-collection');
     this.backdropEl = r.querySelector('.bo-backdrop');
@@ -2646,7 +2648,6 @@ class BoosterOpener {
       if (item) this.switchTo(Number(item.dataset.pack));
     });
     this.btnConfirm.addEventListener('click', e => { e.stopPropagation(); this.confirmPicks(); });
-    this.btnTake.addEventListener('click', e => { e.stopPropagation(); this.takeZoomed(); });
     this.pileEl.addEventListener('click', e => { e.stopPropagation(); this.openCollection(); });
     this.collectionEl.addEventListener('click', e => {
       e.stopPropagation();
@@ -3055,7 +3056,7 @@ class BoosterOpener {
     const side = passTo === 'left' ? -1 : 1;
     const order = passTo ? [...cards].filter(c => !c.collected).sort((a, b) => side * (b.x - a.x)) : [];
     cards.forEach(c => {
-      c.el.classList.remove('hovered', 'interactive', 'is-zoomed', 'rays-burst', 'selected');
+      c.el.classList.remove('hovered', 'interactive', 'is-zoomed', 'rays-burst', 'selected', 'take');
       c.s = (c.s || 1) * (c.zf || 1) * (c.hf || 1);
       c.hv = 0; c.hf = 1; c.pop = 0; c.zf = 1;
       c.tiltEl.style.transform = '';
@@ -3255,6 +3256,7 @@ class BoosterOpener {
     this.runTweens();
     this.updateStrip(dt);
     this.updateCardHover(dt);
+    this.updateZoomOver();
     this.updatePack(dt);
     this.updateLights(dt);
     this.updateAmbient(dt);
@@ -3510,6 +3512,11 @@ class BoosterOpener {
     this.hover.tx = clamp((x - this.W / 2) / (this.W / 2), -1, 1);
     this.hover.ty = clamp((y - this.H / 2) / (this.H / 2), -1, 1);
     if (this.bulk) this.bulk.hover = this.state === 'idle' && !this.overUi(e.target) ? this.bulkPackAt(x, y) : -1;
+    if (this.zoomed) {
+      this.setHoverCard(null);
+      this.root.style.cursor = this.zoomOver ? 'pointer' : '';
+      return;
+    }
     const c = this.overUi(e.target) ? null : this.cardAt(x, y);
     const hoverable = c && c.el.classList.contains('interactive') ? c : null;
     this.setHoverCard(hoverable ? hoverable.el : null);
@@ -3521,7 +3528,11 @@ class BoosterOpener {
     if (this.dragged) { this.dragged = false; return; }
     if (this.overUi(e.target)) return;
     if (this.state === 'opening') { this.skipOpening(); return; }
-    if (this.zoomed) { this.unzoom(); return; }
+    if (this.zoomed) {
+      if (this.state === 'picking' && this.onZoomed(...this.localPoint(e))) this.takeZoomed();
+      else this.unzoom();
+      return;
+    }
     const [x, y] = this.localPoint(e);
     const c = this.cardAt(x, y);
     if (c) { this.cardClick(c); return; }
@@ -4670,6 +4681,8 @@ class BoosterOpener {
     if (this.zoomed) this.unzoom(true);
     this.setHoverCard(null);
     this.zoomed = c;
+    this.zoomOver = false;
+    this.root.style.cursor = '';
     const gen = this.zoomGen = (this.zoomGen || 0) + 1;
     this.root.classList.add('bo-zoomed');
     this.cards.forEach(o => o.el.classList.toggle('is-zoomed', o === c));
@@ -4702,9 +4715,11 @@ class BoosterOpener {
     if (!c) return;
     const gen = this.zoomGen = (this.zoomGen || 0) + 1;
     this.zoomed = null;
+    this.zoomOver = false;
+    this.root.style.cursor = '';
     if (this.hoverCard === c.el) this.setHoverCard(null);
     this.root.classList.remove('bo-zoomed');
-    c.el.classList.remove('is-zoomed');
+    c.el.classList.remove('is-zoomed', 'take');
     c.tilt.tx = 0; c.tilt.ty = 0;
     const done = () => { c.x = c.tx; c.y = c.ty; c.s = 1; c.rz = 0; c.zf = 1; c.zHold = c.flipping ? 890 : 0; this.applyCardSize(c); this.applyCard(c); c.zNow = null; };
     this.updateHud();
@@ -4726,15 +4741,37 @@ class BoosterOpener {
      takes the card from there. */
   releaseZoom(c) {
     this.zoomGen = (this.zoomGen || 0) + 1;
-    if (this.zoomed) this.zoomed.el.classList.remove('is-zoomed');
+    if (this.zoomed) this.zoomed.el.classList.remove('is-zoomed', 'take');
     this.zoomed = null;
+    this.zoomOver = false;
     this.root.classList.remove('bo-zoomed');
-    if (c) { c.el.classList.remove('is-zoomed'); c.zHold = 0; c.zNow = null; }
+    if (c) { c.el.classList.remove('is-zoomed', 'take'); c.zHold = 0; c.zNow = null; }
     this.updateHud();
   }
 
-  /* Picking, from the zoomed card: it is taken (one card to choose), or added to or removed
-     from the selection (several cards to choose). */
+  /* True when a point of the scene (root pixels) is on the zoomed card, where it stands now. */
+  onZoomed(x, y) {
+    const c = this.zoomed;
+    if (!c) return false;
+    const r = c.el.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
+    return x >= r.left - rr.left && x <= r.right - rr.left && y >= r.top - rr.top && y <= r.bottom - rr.top;
+  }
+
+  /* Picking: whether the pointer is on the zoomed card (a click takes it), checked every frame
+     since the card moves under a still pointer while it zooms. Shown by a ring around the card,
+     the pointer cursor and the HUD text. */
+  updateZoomOver() {
+    const c = this.zoomed;
+    const over = !!(c && this.state === 'picking' && this.pointer && this.onZoomed(...this.pointer));
+    if (over === !!this.zoomOver) return;
+    this.zoomOver = over;
+    if (c) c.el.classList.toggle('take', over);
+    this.root.style.cursor = over ? 'pointer' : '';
+    this.updateHud();
+  }
+
+  /* Picking, a click on the zoomed card: it is taken (one card to choose), or added to or
+     removed from the selection (several cards to choose). */
   takeZoomed() {
     const c = this.zoomed;
     if (!c || this.state !== 'picking') return;
@@ -4759,12 +4796,6 @@ class BoosterOpener {
     this.btnRevealAll.hidden = !(s === 'reveal' && this.def && this.def.reveal === 'click' && this.cards.some(c => !c.revealed));
     const zoomPick = picking && !!this.zoomed;
     this.root.classList.toggle('bo-zoom-pick', zoomPick);
-    this.btnTake.hidden = !zoomPick;
-    if (zoomPick) {
-      const has = this.selection.has(this.zoomed);
-      this.btnTake.textContent = need === 1 ? 'Take this card' : has ? 'Unselect this card' : 'Select this card';
-      this.btnTake.disabled = need > 1 && !has && this.selection.size >= need;
-    }
     this.btnConfirm.hidden = !(picking && need > 1);
     this.btnConfirm.disabled = this.selection.size !== need;
     this.btnConfirm.textContent = `Confirm picks (${this.selection.size}/${need})`;
@@ -4774,13 +4805,26 @@ class BoosterOpener {
       : !(((s === 'done' && !more) || s === 'finished') && this.collection.length > 0));
     this.btnCopyList.hidden = !((this.together || this.poolShown) && (s === 'done' || s === 'finished') && this.collection.length > 0);
     let text = '';
-    if (zoomPick) text = '';
-    else if (picking) text = need > 1 ? `Choose ${need} cards · click a card to see it` : 'Choose a card · click it to see it, double-click to take it';
+    const touch = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
+    const click = touch ? 'Tap' : 'Click';
+    const over = zoomPick && !!this.zoomOver;
+    if (zoomPick) {
+      const has = this.selection.has(this.zoomed);
+      const act = need === 1 ? 'take' : has ? 'unselect' : 'select';
+      if (need > 1 && !has && this.selection.size >= need) text = `You already chose ${need} cards · ${click.toLowerCase()} outside to go back`;
+      else if (over) text = `${click} to ${act} this card`;
+      else text = `${click} the card to ${act} it · ${click.toLowerCase()} outside to go back`;
+    } else if (picking) {
+      text = need > 1
+        ? `Choose ${need} cards · ${click.toLowerCase()} a card to see it`
+        : touch ? 'Choose a card · tap it to see it' : 'Choose a card · click it to see it, double-click to take it';
+    }
     else if (s === 'waiting') text = this.waitText;
     else if ((this.together || this.poolShown) && s === 'done' && this.cards.length) text = `${this.cards.length.toLocaleString('en-US')} cards`;
     else if ((s === 'done' && !more) || s === 'finished') text = 'All packs opened';
     this.hudText.textContent = text;
     this.hudText.hidden = !text;
+    this.hudText.classList.toggle('go', over);
     if (s !== 'idle') this.hintEl.classList.add('hidden');
     this.renderTray();
     this.emit('hud', s);
