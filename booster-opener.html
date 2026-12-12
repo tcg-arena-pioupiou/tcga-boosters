@@ -86,7 +86,6 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-msg[hidden]{display:none}
 .bo-root.bo-zoomed .bo-hud,.bo-root.bo-zoomed .bo-tray,.bo-root.bo-zoomed .bo-pile{opacity:0;pointer-events:none}
 .bo-root.bo-zoomed.bo-zoom-pick .bo-hud{opacity:1;z-index:1001}
-.bo-root.bo-picking .bo-card.is-zoomed .bo-face{filter:none}
 .bo-card.is-zoomed.take{--ts:1.03}
 .bo-root .bo-card.is-zoomed.take .bo-face{box-shadow:0 0 0 max(4px,calc(var(--w) * .018)) var(--main-color),0 0 calc(var(--w) * .24) rgba(var(--main-color-rgb),.85)}
 .bo-hud-text.go{padding:8px 16px;color:#fff;background:var(--main-color);border-radius:var(--r);text-shadow:none;box-shadow:0 .5rem 1rem rgba(0,0,0,.45)}
@@ -157,8 +156,6 @@ img{-webkit-user-drag:none;user-select:none}
 .bo-card.is-flipping .bo-card-inner{transition:transform .78s cubic-bezier(.25,1.4,.45,1)}
 .bo-card.selected{--sy:calc(var(--h) * -.05)}
 .bo-card.selected .bo-face{box-shadow:0 0 0 max(2px,calc(var(--w) * .018)) var(--main-color),0 0 calc(var(--w) * .2) rgba(var(--main-color-rgb),.6)}
-.bo-root.bo-picking .bo-card.revealed:not(.selected) .bo-face{filter:brightness(.8)}
-.bo-root.bo-picking .bo-card.revealed.hovered:not(.selected) .bo-face{filter:none}
 .bo-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--cr);overflow:hidden;background:#0e0f15;box-shadow:0 calc(var(--w) * .03) calc(var(--w) * .08) rgba(0,0,0,.55)}
 .bo-face>img,.bo-face>canvas{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}
 .bo-front{transform:rotateY(180deg)}
@@ -481,16 +478,86 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .cv-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .cv-filters .inp{width:auto;max-width:260px}
 .cv-filters input[type=search]{width:220px}
-.cv-body{flex:1;min-height:0;overflow:auto;padding:22px 24px 60px}
-.cv-sec{max-width:1640px;margin:0 auto 30px}
-.cv-sec-h{display:flex;align-items:center;gap:12px;margin:0 0 14px}
-.cv-sec-h h3{margin:0;font-size:15px;font-weight:700}
-.cv-sec-h .code{font-size:11.5px;font-weight:700;color:var(--tx2);background:var(--bs-body-bg);padding:3px 7px;border-radius:var(--r)}
-.cv-sec-h .meta{font-size:12.5px;font-weight:600;color:var(--tx3);font-variant-numeric:tabular-nums}
-.cv-sec-h .bar{width:120px}
-.cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px 14px}
+.cv-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;padding:18px 24px 14px}
 .cv-empty{padding:60px 16px;text-align:center;font-size:14px;color:var(--tx2)}
-.cv-more{height:1px}
+
+/* Collection binder: 9-pocket pages, one spread at a time. Sizes are set by the page in px:
+   --h card height, --cw card width, --pw and --ph pocket, --g gap between pockets, --px, --pt
+   and --pb page margins, --pgw and --pgh page, --sp spine, --cm cover margin, --bw and --bh the
+   whole binder, --u 1% of the card height. */
+.bd{position:relative;flex:none;width:var(--bw);height:var(--bh);user-select:none;-webkit-user-select:none}
+.bd-cover{position:absolute;inset:0;border-radius:calc(var(--u) * 3);background:radial-gradient(130% 100% at 25% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 55%),repeating-linear-gradient(35deg,rgba(255,255,255,.014) 0 2px,rgba(0,0,0,.03) 2px 5px),linear-gradient(170deg,#262d40,#141924 75%);box-shadow:0 2.2rem 4.5rem rgba(0,0,0,.6),0 .4rem 1rem rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.08)}
+.bd-cover::before{content:"";position:absolute;inset:calc(var(--cm) * .36);border:1.5px dashed rgba(255,255,255,.12);border-radius:calc(var(--u) * 2)}
+.bd-book{position:absolute;left:var(--cm);top:var(--cm);width:calc(var(--bw) - var(--cm) * 2);height:var(--pgh);perspective:calc(var(--pgw) * 4.2)}
+.bd-spine{position:absolute;top:calc(var(--cm) * -1);bottom:calc(var(--cm) * -1);width:var(--sp);background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(255,255,255,.04) 30%,rgba(0,0,0,.22) 50%,rgba(255,255,255,.04) 70%,rgba(0,0,0,.5)),#151a25}
+.bd.two .bd-spine{left:var(--pgw)}
+.bd.one .bd-spine{left:0}
+.bd-spine::before{content:"";position:absolute;top:calc(var(--cm) * .36);bottom:calc(var(--cm) * .36);left:50%;border-left:1.5px dashed rgba(255,255,255,.12)}
+.bd-page{position:absolute;top:0;width:var(--pgw);height:var(--pgh);box-shadow:var(--stack,none)}
+.bd-page.l{left:0}
+.bd-page.r{left:calc(var(--pgw) + var(--sp))}
+.bd.one .bd-page.r{left:var(--sp)}
+.bd-sheet{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#1e2534,#171c28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.bd-sheet::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none}
+.bd-sheet.r{border-radius:0 var(--r2) var(--r2) 0}
+.bd-sheet.l{border-radius:var(--r2) 0 0 var(--r2)}
+.bd-sheet.r::after{background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 12%),linear-gradient(270deg,rgba(255,255,255,.035),rgba(255,255,255,0) 4%)}
+.bd-sheet.l::after{background:linear-gradient(270deg,rgba(0,0,0,.5),rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 12%),linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,0) 4%)}
+.bd-pockets{position:absolute;left:var(--px);top:var(--pt);display:grid;grid-template-columns:repeat(3,var(--pw));grid-template-rows:repeat(3,var(--ph));gap:var(--g);background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,rgba(255,255,255,0) 1px 3px)}
+.bd-pocket{position:relative;border-radius:calc(var(--u) * 1.2);background:linear-gradient(180deg,#10141c,#141924);box-shadow:inset 0 calc(var(--u) * .6) calc(var(--u) * 2.4) rgba(0,0,0,.45)}
+.bd-pocket[data-card]{cursor:zoom-in}
+.bd-pocket:hover{z-index:4}
+.bd-card{position:absolute;left:calc((var(--pw) - var(--cw)) / 2);bottom:calc(var(--u) * 1.4);width:var(--cw);height:var(--h);transition:transform .22s ease-out}
+.bd-card .bo-col-face{box-shadow:0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(0,0,0,.55)}
+.bd-card .bo-col-face.ph{font-size:max(9px,calc(var(--u) * 5.5))}
+.bd-pocket:hover .bd-card{transform:translateY(calc(var(--u) * -9))}
+.bd-card.missing .bo-col-face{filter:grayscale(1) brightness(.5);opacity:.42}
+.bd-pocket:hover .bd-card.missing .bo-col-face{filter:grayscale(.4) brightness(.85);opacity:.85}
+.bd-sleeve{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.09) 40%,rgba(255,255,255,0) 50%,rgba(255,255,255,0) 64%,rgba(255,255,255,.05) 70%,rgba(255,255,255,0) 76%) 100% 0 / 260% 100% no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 calc(var(--u) * -.4) 0 rgba(255,255,255,.04);transition:background-position .7s ease-out}
+.bd-pocket:hover .bd-sleeve{background-position:0 0}
+.bd-sleeve::before{content:"";position:absolute;left:5%;right:5%;top:calc(var(--u) * 2.6);height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22) 15%,rgba(255,255,255,.22) 85%,rgba(255,255,255,0))}
+.bd-pocket .bo-col-count,.bd-pocket .cv-new{z-index:3;transition:transform .22s ease-out}
+.bd-pocket:hover .bo-col-count{transform:translateY(calc(var(--u) * -9))}
+.bd-pocket:hover .cv-new{transform:translate(-50%,calc(-50% - var(--u) * 9))}
+.bd-num{position:absolute;left:0;right:0;bottom:calc(var(--pb) * .3);text-align:center;font:600 max(10px,calc(var(--u) * 4.2))/1 var(--font);letter-spacing:.04em;color:rgba(255,255,255,.26);font-variant-numeric:tabular-nums}
+.bd-cast{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+.bd-page.r .bd-cast{background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.3) 40%,rgba(0,0,0,0) 85%)}
+.bd-page.l .bd-cast{background:linear-gradient(270deg,rgba(0,0,0,.85),rgba(0,0,0,.3) 40%,rgba(0,0,0,0) 85%)}
+.bd-corner{position:absolute;bottom:0;z-index:5;width:calc(var(--pgw) * .14);height:calc(var(--pgw) * .14);cursor:pointer}
+.bd-corner.next{right:0}
+.bd-corner.prev{left:0}
+.bd-corner::before{content:"";position:absolute;bottom:0;width:24%;height:24%;filter:drop-shadow(0 0 calc(var(--u) * 1.5) rgba(0,0,0,.6));transition:width .2s ease-out,height .2s ease-out}
+.bd-corner.next::before{right:0;background:linear-gradient(to top left,#0a0d14 0 50%,#3d485e 50%,#262d3d 100%)}
+.bd-corner.prev::before{left:0;background:linear-gradient(to top right,#0a0d14 0 50%,#3d485e 50%,#262d3d 100%)}
+.bd-corner:hover::before{width:100%;height:100%}
+.bd-leaf{position:absolute;top:0;z-index:6;width:var(--pgw);height:var(--pgh);transform-style:preserve-3d;pointer-events:none;will-change:transform}
+.bd-leaf.r{left:calc(var(--pgw) + var(--sp));transform-origin:0 50%}
+.bd-leaf.l{left:0;transform-origin:100% 50%}
+.bd.one .bd-leaf{left:var(--sp);transform-origin:0 50%}
+.bd-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bd-face.back{transform:rotateY(180deg)}
+.bd-face .bd-sheet{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.bd-shade{position:absolute;inset:0;z-index:6;background:#05070c;opacity:0;pointer-events:none}
+.bd-sheet.inside{background:radial-gradient(120% 90% at 30% 10%,rgba(255,255,255,.05),rgba(255,255,255,0) 60%),repeating-linear-gradient(35deg,rgba(255,255,255,.012) 0 2px,rgba(0,0,0,.03) 2px 5px),linear-gradient(170deg,#212839,#121620 80%)}
+.bd-label{position:absolute;left:9%;right:9%;top:50%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 3.2);padding:calc(var(--u) * 7) calc(var(--u) * 6);text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:var(--r);transform:translateY(-50%)}
+.bd-label-art img{display:block;max-width:100%;max-height:calc(var(--pgh) * .4);filter:drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0,0,0,.6))}
+.bd-label-art img.icon{max-height:calc(var(--u) * 36)}
+.bd-label-art b{font:800 max(14px,calc(var(--u) * 10))/1 var(--font);color:var(--tx2)}
+.bd-label-name{font:800 max(14px,calc(var(--u) * 9.5))/1.15 var(--font);color:#fff}
+.bd-label-meta{font:600 max(11px,calc(var(--u) * 5.4))/1.3 var(--font);color:var(--tx2)}
+.bd-label-prog{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 2.6);width:100%;font:600 max(11.5px,calc(var(--u) * 6))/1 var(--font);color:var(--tx2);font-variant-numeric:tabular-nums}
+.bd-label-prog b{color:#fff;font-weight:800}
+.bd-label .bar{display:block;width:80%;height:max(3px,calc(var(--u) * 1.6));overflow:hidden;background:rgba(255,255,255,.08);border-radius:var(--r2)}
+.bd-label .bar i{display:block;height:100%;background:var(--main-color)}
+.bd-label-sub{font:600 max(11px,calc(var(--u) * 5))/1.35 var(--font);color:var(--tx3)}
+.bd-nav{flex:none;display:flex;align-items:center;gap:10px;height:32px}
+.bd-nav .btn{width:32px;padding:0;font-size:20px;line-height:1}
+.bd-at{min-width:150px;text-align:center;font-size:13px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums}
+.bd-range{width:min(320px,34vw);height:4px;margin:0;-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.12);border-radius:var(--r2);outline:none;cursor:pointer}
+.bd-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:18px;border:0;border-radius:var(--r2);background:var(--main-color)}
+.bd-range::-moz-range-thumb{width:12px;height:18px;border:0;border-radius:var(--r2);background:var(--main-color)}
+.bd-range:focus-visible{box-shadow:var(--focus)}
+.bd-range[hidden]{display:none}
 
 .cz{position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:rgba(8,10,16,.84);cursor:zoom-out;animation:scaleFadeIn .15s ease-out}
 .cz[hidden]{display:none}
@@ -565,13 +632,12 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
   #idChip::after{content:attr(data-short) '…';font-size:12.5px}
   .col-latest{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 6px}
   .cv-head{padding:10px 10px 10px 14px}
-  .cv-body{padding:16px 12px 48px}
+  .cv-body{padding:12px 10px 10px;gap:10px}
+  .bd-at{min-width:0}
   .cv-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"search missing" "product product" "tier sort"}
   .cv-filters .inp,.cv-filters input[type=search]{width:100%;max-width:none}
   #cvSearch{grid-area:search}#cvProduct{grid-area:product}#cvTier{grid-area:tier}#cvSort{grid-area:sort}
   .cv-filters .chk{grid-area:missing;justify-self:end}
-  .cv-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 8px}
-  .cv-sec-h .bar{display:none}
 }
 @media (max-width:480px){.brand{display:none}.crumbs>:not(:last-child){display:none}}
 </style>
@@ -721,8 +787,8 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
   <div class="cv-head">
     <div class="cv-title"><h2>Collection</h2><span class="cv-stats" id="cvStats"></span><span class="grow"></span><button type="button" class="bo-x" id="cvClose" aria-label="Close" title="Close (Esc)">×</button></div>
     <div class="cv-filters">
-      <input type="search" id="cvSearch" class="inp inp-sm" placeholder="Search by name" autocomplete="off" aria-label="Search cards">
       <select id="cvProduct" class="inp inp-sm" aria-label="Booster"></select>
+      <input type="search" id="cvSearch" class="inp inp-sm" placeholder="Search by name" autocomplete="off" aria-label="Search cards">
       <select id="cvTier" class="inp inp-sm" aria-label="Rarity"></select>
       <select id="cvSort" class="inp inp-sm" aria-label="Sort">
         <option value="number">Sort by number</option>
@@ -730,7 +796,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
         <option value="name">Sort by name</option>
         <option value="copies">Sort by copies</option>
       </select>
-      <label class="chk" title="Also show the cards of these boosters you don't have yet"><input type="checkbox" id="cvMissing"><span>Missing cards</span></label>
+      <label class="chk" title="Also show the cards of this booster you don't have yet"><input type="checkbox" id="cvMissing"><span>Missing cards</span></label>
     </div>
   </div>
   <div class="cv-body" id="cvBody"></div>
@@ -2444,6 +2510,9 @@ class Sfx {
       if (level >= 3) this.tone(t + 0.1, 1.5, { f0: 70, f1: 52, gain: 0.32 });
     } else if (name === 'enter') {
       this.noise(t, 0.35, { f0: 400, f1: 1800, q: 0.7, gain: 0.06, attack: 0.15 });
+    } else if (name === 'page') {
+      this.noise(t, 0.5, { f0: 700, f1: 2600, q: 0.6, gain: 0.07, attack: 0.2 });
+      this.noise(t + 0.46, 0.14, { f0: 2400, f1: 900, q: 1.4, gain: 0.06, attack: 0.01 });
     }
   }
 }
@@ -7357,11 +7426,11 @@ const TEMPLATES = {
     if (col.game && key === recordKey(sync.user, col.game.id)) reloadCollection(col.game);
   });
 
-  /* keepScroll: the collection view keeps its scroll position (data changed, not filters). */
+  /* keepScroll: the collection binder stays on the same page (data changed, not filters). */
   function refreshCollectionUi(keepScroll = false) {
     if (app.screen === 'collection') { renderColProducts(); renderColSummary(); }
     if (app.screen === 'modes') renderModes();
-    if (cv.open) { renderColViewHead(); renderColView(keepScroll); }
+    if (cv.open) { renderColViewHead(); renderColView(keepScroll ? 'keep' : 'set'); }
     if (app.screen === 'opening' && opener.collectionView) opener.renderPile();
   }
 
@@ -7749,11 +7818,13 @@ const TEMPLATES = {
     opener.blockInput(!$('dlg').hidden || cv.open || !$('cardZoom').hidden);
   }
 
-  /* Collection view: the saved cards by booster, with filters. Cards are added to the page in
-     batches while scrolling. */
-  const cv = { open: false, product: '', tier: '', sort: 'number', search: '', missing: false, sections: [], si: 0, ti: 0 };
-  const CV_BATCH = 240;
-  const cvObserver = new IntersectionObserver(entries => { if (entries.some(en => en.isIntersecting)) appendColView(); }, { root: $('cvBody'), rootMargin: '900px 0px' });
+  /* Collection view: one booster at a time, shown as a binder of 9-pocket pages turned one
+     spread at a time (a single page on narrow screens). On a spread, the binder opens on the
+     inside of its cover: the booster, its completion, the copies owned. Pages are turned with
+     the arrows, the page corners, the slider, the arrow keys, the mouse wheel or a swipe. */
+  const cv = { open: false, product: '', tier: '', sort: 'number', search: '', missing: false, set: null, cards: [], sheets: [], pageCount: 0, two: true, view: 0, pages: {}, turning: null, queued: null, wheel: 0, wheelAt: 0, swipe: null };
+  const BINDER = { cols: 3, rows: 3, turnMs: 720, maxCard: 340 };
+  const OTHER_SET = '__other';
 
   function openColView(productId) {
     const game = app.game;
@@ -7763,33 +7834,62 @@ const TEMPLATES = {
     $('colView').hidden = false;
     updateInputBlock();
     renderColViewHead();
-    renderColView();
-    loadCollection(game).then(() => { if (cv.open && app.game === game) { renderColViewHead(); renderColView(); } }, () => {});
-    loadProducts(game, () => { if (cv.open && app.game === game) { renderColViewHead(); renderColView(); } });
+    renderColView('set');
+    loadCollection(game).then(() => { if (cv.open && app.game === game) { renderColViewHead(); renderColView('keep'); } }, () => {});
+    loadProducts(game, () => { if (cv.open && app.game === game) { renderColViewHead(); renderColView('keep'); } });
     useIndex(game);
   }
   function closeColView() {
     if (!cv.open) return;
     cv.open = false;
+    stopTurn();
     $('colView').hidden = true;
     closeCardZoom();
-    cvObserver.disconnect();
     $('cvBody').innerHTML = '';
+    cv.sheets = [];
     updateInputBlock();
+  }
+
+  /* Boosters the binder can show: the ones opened, in catalog order, then "Other cards" when
+     some cards of the collection belong to none of them. */
+  function colViewSets(rec, idx) {
+    const sets = app.products.filter(p => rec.opened[p.id] || p.id === cv.product).map(p => ({ id: p.id, name: p.name, product: p }));
+    if (idx) {
+      const placed = new Set();
+      sets.forEach(st => productCards(idx, st.product).forEach(c => placed.add(c.id)));
+      if (Object.keys(rec.cards).some(id => !placed.has(id))) sets.push({ id: OTHER_SET, name: 'Other cards', product: null, placed });
+    }
+    return sets;
+  }
+  /* Booster shown when none is asked: the one being opened, else the one of the latest new
+     card, else the first. */
+  function defaultSet(sets, rec, idx) {
+    if (!sets.length) return '';
+    if (app.product && sets.some(st => st.id === app.product.id)) return app.product.id;
+    const last = rec && rec.recent[0];
+    if (idx && last) {
+      const hit = sets.find(st => (st.product ? productCards(idx, st.product).some(c => c.id === last) : !st.placed.has(last)));
+      if (hit) return hit.id;
+    }
+    return sets[0].id;
   }
 
   function renderColViewHead() {
     const rec = currentRec(), idx = indexOf(app.game);
     const st = rec ? col.stats : null;
     $('cvStats').textContent = st ? `${app.game.name} · ${plural(st.cards, 'card')} · ${plural(st.unique, 'different card')} · ${plural(st.packs, 'booster')} opened` : app.game.name;
-    const opened = rec ? app.products.filter(p => rec.opened[p.id] || p.id === cv.product) : [];
-    if (cv.product && !opened.some(p => p.id === cv.product)) cv.product = '';
-    $('cvProduct').innerHTML = `<option value="">All boosters</option>${opened.map(p => {
-      const own = idx ? productCards(idx, p).reduce((n, c) => n + (rec.cards[c.id] ? 1 : 0), 0) : null;
-      const total = idx ? productCards(idx, p).length : null;
-      return `<option value="${esc(p.id)}">${esc(p.name)}${idx ? ` (${own}/${total})` : ''}</option>`;
-    }).join('')}`;
+    const sets = rec ? colViewSets(rec, idx) : [];
+    if (!sets.some(x => x.id === cv.product)) cv.product = defaultSet(sets, rec, idx);
+    $('cvProduct').innerHTML = sets.map(x => {
+      let count = '';
+      if (idx && x.product) {
+        const cards = productCards(idx, x.product);
+        count = ` (${cards.reduce((n, c) => n + (rec.cards[c.id] ? 1 : 0), 0)}/${cards.length})`;
+      }
+      return `<option value="${esc(x.id)}">${esc(x.name)}${count}</option>`;
+    }).join('');
     $('cvProduct').value = cv.product;
+    $('cvProduct').disabled = !sets.length;
     const tiers = idx ? idx.tiers : [];
     if (cv.tier && !tiers.some(t => t.key === cv.tier)) cv.tier = '';
     $('cvTier').innerHTML = `<option value="">All rarities</option>${tiers.slice().reverse().map(t => `<option value="${esc(t.key)}">${esc(tierName(t))}</option>`).join('')}`;
@@ -7810,78 +7910,319 @@ const TEMPLATES = {
     return list.sort(sorts[cv.sort] || byNumber);
   }
 
-  function renderColView(keepScroll = false) {
+  /* Builds the binder of the chosen booster. at: "keep" stays on the same page (the data
+     changed), "set" goes back to the page last seen in this booster, anything else opens the
+     first page (the filters changed). */
+  function renderColView(at) {
     const body = $('cvBody');
-    const top = keepScroll ? body.scrollTop : 0;
-    cvObserver.disconnect();
+    const shown = cv.queued != null ? cv.queued : cv.turning ? cv.turning.target : cv.view;
+    stopTurn();
     const rec = currentRec(), idx = indexOf(app.game);
-    const message = text => { cv.sections = []; body.innerHTML = `<div class="cv-empty">${esc(text)}</div>`; };
+    const message = text => { cv.sheets = []; body.innerHTML = `<div class="cv-empty">${esc(text)}</div>`; };
     if (!rec) { message('Loading…'); return; }
     if (!col.stats.unique) { message('Your collection is empty. Open a booster to start it.'); return; }
     if (!idx) { message(cardIndexes.has(app.game.id) ? 'Loading the card list…' : 'The card list could not be loaded.'); return; }
+    const set = colViewSets(rec, idx).find(x => x.id === cv.product);
+    if (!set) { message('No booster opened yet.'); return; }
     const q = cv.search.trim().toLowerCase();
     const keep = c => (!q || c.name.toLowerCase().includes(q) || String(c.number || '').toLowerCase() === q) && (!cv.tier || (c.tier && c.tier.key === cv.tier));
-    const owned = c => (rec.cards[c.id] || 0) > 0;
-    const products = app.products.filter(p => (cv.product ? p.id === cv.product : rec.opened[p.id]));
-    const sections = [], placed = new Set();
-    products.forEach(p => {
-      const all = productCards(idx, p);
-      let own = 0;
-      all.forEach(c => { if (owned(c)) { own++; placed.add(c.id); } });
-      const cards = all.filter(c => (cv.missing || owned(c)) && keep(c));
-      if (cards.length) sections.push({ title: p.name, code: p.code || '', own, total: all.length, cards: sortCards(cards.slice(), rec) });
-    });
-    if (!cv.product) {
-      const others = Object.keys(rec.cards).filter(id => !placed.has(id)).map(id => idx.byId.get(id) || unknownCard(id, idx)).filter(keep);
-      if (others.length) sections.push({ title: sections.length || products.length ? 'Other cards' : 'Cards', code: '', own: 0, total: 0, cards: sortCards(others, rec) });
+    const all = set.product
+      ? productCards(idx, set.product)
+      : Object.keys(rec.cards).filter(id => !set.placed.has(id)).map(id => idx.byId.get(id) || unknownCard(id, idx));
+    const own = all.reduce((n, c) => n + (rec.cards[c.id] ? 1 : 0), 0);
+    const copies = all.reduce((n, c) => n + (rec.cards[c.id] || 0), 0);
+    const cards = sortCards(all.filter(c => (cv.missing || rec.cards[c.id] > 0) && keep(c)), rec);
+    if (!cards.length) {
+      message(q || cv.tier ? 'No card matches these filters.' : 'No card of this booster yet. Tick "Missing cards" to see them all.');
+      return;
     }
-    if (!sections.length) { message('No card matches these filters.'); return; }
-    cv.sections = sections;
-    cv.si = 0;
-    cv.ti = 0;
-    body.innerHTML = '';
-    body.style.setProperty('--ratio', idx.ratio);
-    appendColView();
-    while (top && cv.si < cv.sections.length && body.scrollHeight < top + body.clientHeight * 2) appendColView();
-    body.scrollTop = top;
+    const firstPage = cv.sheets.length ? (cv.two ? Math.max(0, shown * 2 - 1) : shown) : 0;
+    cv.set = { name: set.name, product: set.product, own, copies, total: set.product ? all.length : 0, opened: set.product ? rec.opened[set.id] || 0 : 0 };
+    cv.cards = cards;
+    cv.ratio = idx.ratio;
+    body.innerHTML = `<div class="bd" id="cvBinder"><div class="bd-cover"></div><div class="bd-book"><div class="bd-spine"></div></div></div>
+      <div class="bd-nav"><button type="button" class="btn btn-ghost btn-sm" data-turn="prev" aria-label="Previous page" title="Previous page (←)">‹</button><span class="bd-at" id="bdAt"></span><input type="range" class="bd-range" id="bdRange" min="0" max="0" step="1" value="0" aria-label="Page"><button type="button" class="btn btn-ghost btn-sm" data-turn="next" aria-label="Next page" title="Next page (→)">›</button></div>`;
+    layoutBinder();
+    buildSheets();
+    const last = spreadCount() - 1;
+    if (at === 'keep') cv.view = clamp(cv.two ? Math.floor((firstPage + 1) / 2) : firstPage, 0, last);
+    else if (at === 'set') cv.view = clamp(cv.pages[cv.product] || 0, 0, last);
+    else cv.view = 0;
+    cv.pages[cv.product] = cv.view;
+    buildPages();
+    renderSpread();
   }
 
-  function appendColView() {
-    if (!cv.open) return;
-    const body = $('cvBody'), rec = currentRec();
-    const old = $('cvMore');
-    if (old) { cvObserver.unobserve(old); old.remove(); }
-    let budget = CV_BATCH;
-    while (budget > 0 && cv.si < cv.sections.length) {
-      const sec = cv.sections[cv.si];
-      let grid = body.querySelector(`.cv-sec[data-s="${cv.si}"] .cv-grid`);
-      if (!grid) {
-        const meta = sec.total ? `<span class="meta">${sec.own.toLocaleString('en-US')} / ${sec.total.toLocaleString('en-US')}</span><span class="bar"><i style="width:${(sec.own / sec.total * 100).toFixed(1)}%"></i></span>` : `<span class="meta">${plural(sec.cards.length, 'card')}</span>`;
-        body.insertAdjacentHTML('beforeend', `<section class="cv-sec" data-s="${cv.si}"><div class="cv-sec-h"><h3>${esc(sec.title)}</h3>${sec.code ? `<span class="code">${esc(sec.code)}</span>` : ''}${meta}</div><div class="cv-grid"></div></section>`);
-        grid = body.lastElementChild.querySelector('.cv-grid');
+  /* Card height first, every other size from it: the binder fills the view, as two pages side
+     by side when that keeps the cards large enough, else one page. */
+  function layoutBinder() {
+    const body = $('cvBody'), bd = $('cvBinder');
+    const cs = getComputedStyle(body);
+    const W = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 32 - parseFloat(cs.rowGap || 12);
+    const r = cv.ratio || 0.716;
+    const k = {
+      pw: r + 0.05, ph: 1.045, g: 0.05, px: 0.085, pt: 0.085, pb: 0.15, cm: 0.075
+    };
+    const pgw = 3 * k.pw + 2 * k.g + 2 * k.px, pgh = 3 * k.ph + 2 * k.g + k.pt + k.pb;
+    const fit = (two) => {
+      const sp = two ? 0.16 : 0.1;
+      const bw = (two ? 2 * pgw : pgw) + sp + 2 * k.cm, bh = pgh + 2 * k.cm;
+      return Math.min(H / bh, W / bw, BINDER.maxCard);
+    };
+    const h2 = fit(true), h1 = fit(false);
+    cv.two = W >= 600 && h2 >= h1 * 0.7;
+    const h = Math.max(40, Math.floor(cv.two ? h2 : h1));
+    const sp = (cv.two ? 0.16 : 0.1) * h;
+    const px = v => `${(v * h).toFixed(2)}px`;
+    const vars = {
+      '--h': `${h}px`, '--u': `${(h / 100).toFixed(3)}px`, '--cw': px(r), '--pw': px(k.pw), '--ph': px(k.ph), '--g': px(k.g),
+      '--px': px(k.px), '--pt': px(k.pt), '--pb': px(k.pb), '--pgw': px(pgw), '--pgh': px(pgh), '--sp': `${sp.toFixed(2)}px`, '--cm': px(k.cm),
+      '--bw': `${((cv.two ? 2 * pgw : pgw) * h + sp + 2 * k.cm * h).toFixed(2)}px`, '--bh': px(pgh + 2 * k.cm)
+    };
+    Object.entries(vars).forEach(([n, v]) => bd.style.setProperty(n, v));
+    bd.classList.toggle('two', cv.two);
+    bd.classList.toggle('one', !cv.two);
+  }
+
+  /* Sheets of the binder: the inside of the cover (spread only), then pages of 9 cards, then an
+     empty page to end on a full spread. */
+  function buildSheets() {
+    const per = BINDER.cols * BINDER.rows;
+    const pages = [];
+    for (let i = 0; i < cv.cards.length; i += per) pages.push({ kind: 'cards', cards: cv.cards.slice(i, i + per), num: pages.length + 1 });
+    cv.pageCount = pages.length;
+    cv.sheets = cv.two ? [{ kind: 'cover' }, ...pages] : pages;
+    if (cv.two && cv.sheets.length % 2) cv.sheets.push({ kind: 'cards', cards: [], num: 0 });
+  }
+  const spreadCount = () => (cv.two ? cv.sheets.length / 2 : cv.sheets.length);
+
+  /* The static pages of the book: the left one (spread only) and the right one. */
+  function buildPages() {
+    const book = $('cvBinder').querySelector('.bd-book');
+    book.querySelectorAll('.bd-page').forEach(el => el.remove());
+    book.insertAdjacentHTML('beforeend', `${cv.two ? '<div class="bd-page l" id="bdL"></div>' : ''}<div class="bd-page r" id="bdR"></div>`);
+  }
+
+  function pocketHtml(c, rec) {
+    if (!c) return '<div class="bd-pocket"><i class="bd-sleeve"></i></div>';
+    const n = rec.cards[c.id] || 0;
+    const face = c.image
+      ? `<div class="bo-col-face"><img src="${esc(c.image)}" alt="${esc(c.name)}" draggable="false"></div>`
+      : `<div class="bo-col-face ph">${esc(c.name)}</div>`;
+    const title = [c.name, cardTierText(c), n ? `×${n}` : 'Missing'].filter(Boolean).join(' · ');
+    return `<div class="bd-pocket" data-card="${esc(c.id)}" title="${esc(title)}" style="--rc:${esc(c.tier ? c.tier.color : '#ffffff')}"><div class="bd-card${n ? '' : ' missing'}">${face}</div><i class="bd-sleeve"></i>${n > 1 ? `<span class="bo-col-count">×${n}</span>` : ''}${n && col.fresh.has(c.id) ? '<span class="cv-new">New</span>' : ''}</div>`;
+  }
+
+  function coverHtml() {
+    const st = cv.set, p = st.product;
+    const art = p ? (p.image ? `<img src="${esc(p.image)}" alt="" draggable="false">` : p.icon ? `<img class="icon" src="${esc(p.icon)}" alt="" draggable="false">` : p.code ? `<b>${esc(p.code)}</b>` : '') : '';
+    const meta = p ? [p.code, year(p.released), kindOf(app.game, p)].filter(Boolean).join(' · ') : 'Cards from boosters not listed here';
+    const pct = st.total ? Math.min(100, st.own / st.total * 100) : 0;
+    const prog = st.total ? `<div class="bd-label-prog"><span><b>${st.own.toLocaleString('en-US')}</b> / ${st.total.toLocaleString('en-US')} cards · ${Math.floor(pct)}%</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></div>` : '';
+    const sub = [`${st.copies.toLocaleString('en-US')} ${st.copies === 1 ? 'copy' : 'copies'}`, st.opened ? `${plural(st.opened, 'booster')} opened` : ''].filter(Boolean).join(' · ');
+    return `<div class="bd-label">${art ? `<div class="bd-label-art">${art}</div>` : ''}<div class="bd-label-name">${esc(st.name)}</div><div class="bd-label-meta">${esc(meta)}</div>${prog}<div class="bd-label-sub">${esc(sub)}</div></div>`;
+  }
+
+  /* A sheet as one side of the book: "l" (left page) or "r" (right page). */
+  function sheetHtml(sheet, side) {
+    if (!sheet) return `<div class="bd-sheet ${side}"></div>`;
+    if (sheet.kind === 'cover') return `<div class="bd-sheet inside ${side}">${coverHtml()}</div>`;
+    const rec = currentRec();
+    const pockets = Array.from({ length: BINDER.cols * BINDER.rows }, (_, i) => pocketHtml(sheet.cards[i], rec)).join('');
+    return `<div class="bd-sheet ${side}"><div class="bd-pockets">${pockets}</div>${sheet.num ? `<span class="bd-num">${sheet.num}</span>` : ''}</div>`;
+  }
+
+  /* corners: the page corners that turn the page ("prev", "next"). */
+  function fillPage(el, sheet, side, corners = []) {
+    if (!el) return;
+    el.innerHTML = `${sheetHtml(sheet, side)}<i class="bd-cast"></i>${corners.map(c => `<span class="bd-corner ${c}" data-turn="${c}" title="${c === 'next' ? 'Next page' : 'Previous page'}"></span>`).join('')}`;
+  }
+
+  /* Edges of the pages already turned (left) and still to turn (right), one line every 2 sheets,
+     7 at most. */
+  function stackShadow(n, dir) {
+    const lines = Math.min(7, Math.ceil(n / 2));
+    return lines ? Array.from({ length: lines }, (_, i) => `${dir * (i + 1)}px ${(i + 1) * 0.5}px 0 ${i % 2 ? '#0e121b' : '#2b3345'}`).join(',') : 'none';
+  }
+
+  function renderSpread() {
+    const v = cv.view, last = spreadCount() - 1;
+    const L = $('bdL'), R = $('bdR');
+    if (cv.two) {
+      fillPage(L, cv.sheets[2 * v], 'l', v > 0 ? ['prev'] : []);
+      fillPage(R, cv.sheets[2 * v + 1], 'r', v < last ? ['next'] : []);
+      L.style.setProperty('--stack', stackShadow(v, -1));
+      R.style.setProperty('--stack', stackShadow(last - v, 1));
+    } else {
+      fillPage(R, cv.sheets[v], 'r', [v > 0 ? 'prev' : '', v < last ? 'next' : ''].filter(Boolean));
+      R.style.setProperty('--stack', stackShadow(last - v, 1));
+    }
+    updateBinderNav();
+    preloadAround(v);
+  }
+
+  function pageLabel(v) {
+    const nums = (cv.two ? [cv.sheets[2 * v], cv.sheets[2 * v + 1]] : [cv.sheets[v]]).map(x => x && x.num).filter(Boolean);
+    const of = ` of ${cv.pageCount}`;
+    if (!nums.length) return `Page ${cv.pageCount}${of}`;
+    return nums.length > 1 ? `Pages ${nums[0]}–${nums[1]}${of}` : `Page ${nums[0]}${of}`;
+  }
+
+  function updateBinderNav(v = cv.view) {
+    const last = spreadCount() - 1;
+    const body = $('cvBody');
+    body.querySelector('[data-turn="prev"].btn').disabled = v <= 0;
+    body.querySelector('[data-turn="next"].btn').disabled = v >= last;
+    const range = $('bdRange');
+    range.max = String(last);
+    range.value = String(v);
+    range.hidden = last < 1;
+    $('bdAt').textContent = pageLabel(v);
+  }
+
+  /* Images of the spreads around this one, loaded ahead so a turned page shows them at once. */
+  function preloadAround(v) {
+    const sheets = cv.two ? [2 * v - 2, 2 * v - 1, 2 * v + 2, 2 * v + 3] : [v - 1, v + 1];
+    sheets.forEach(i => {
+      const sh = cv.sheets[i];
+      if (sh && sh.cards) sh.cards.forEach(c => { if (c.image) { const im = new Image(); im.src = c.image; } });
+    });
+  }
+
+  function stopTurn() {
+    if (!cv.turning) return;
+    cv.turning.leaf.remove();
+    cv.turning = null;
+    cv.queued = null;
+  }
+
+  /* Turns the pages to spread `target`: the leaf over the page on the side we leave rotates
+     around the spine and lands on the other side, while the spread under it is already in
+     place. A turn asked during a turn waits for the end of it. */
+  function turnTo(target) {
+    if (!cv.sheets.length || !$('cvBinder')) return;
+    const last = spreadCount() - 1;
+    target = clamp(Math.round(target), 0, last);
+    if (cv.turning) { cv.queued = target; return; }
+    const from = cv.view;
+    if (target === from) return;
+    const fwd = target > from;
+    const book = $('cvBinder').querySelector('.bd-book');
+    const L = $('bdL'), R = $('bdR');
+    const leaf = document.createElement('div');
+    let under, dest, a0, a1;
+    if (cv.two) {
+      leaf.className = `bd-leaf ${fwd ? 'r' : 'l'}`;
+      const front = fwd ? cv.sheets[2 * from + 1] : cv.sheets[2 * from];
+      const back = fwd ? cv.sheets[2 * target] : cv.sheets[2 * target + 1];
+      leaf.innerHTML = `<div class="bd-face front">${sheetHtml(front, fwd ? 'r' : 'l')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(back, fwd ? 'l' : 'r')}<i class="bd-shade"></i></div>`;
+      if (fwd) { fillPage(R, cv.sheets[2 * target + 1], 'r'); under = R; dest = L; }
+      else { fillPage(L, cv.sheets[2 * target], 'l'); under = L; dest = R; }
+      a0 = 0; a1 = fwd ? -180 : 180;
+    } else {
+      leaf.className = 'bd-leaf r';
+      if (fwd) {
+        leaf.innerHTML = `<div class="bd-face front">${sheetHtml(cv.sheets[from], 'r')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(null, 'l')}<i class="bd-shade"></i></div>`;
+        fillPage(R, cv.sheets[target], 'r');
+        a0 = 0; a1 = -180;
+      } else {
+        leaf.innerHTML = `<div class="bd-face front">${sheetHtml(cv.sheets[target], 'r')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(null, 'l')}<i class="bd-shade"></i></div>`;
+        a0 = -180; a1 = 0;
       }
-      const end = Math.min(sec.cards.length, cv.ti + budget);
-      grid.insertAdjacentHTML('beforeend', sec.cards.slice(cv.ti, end).map(c => tileHtml(c, rec)).join(''));
-      budget -= end - cv.ti;
-      cv.ti = end;
-      if (cv.ti >= sec.cards.length) { cv.si++; cv.ti = 0; }
+      under = R; dest = null;
     }
-    if (cv.si < cv.sections.length) {
-      body.insertAdjacentHTML('beforeend', '<div id="cvMore" class="cv-more"></div>');
-      cvObserver.observe($('cvMore'));
-    }
+    leaf.style.transform = `rotateY(${a0}deg)`;
+    book.appendChild(leaf);
+    const [shFront, shBack] = leaf.querySelectorAll('.bd-shade');
+    const castUnder = under && under.querySelector('.bd-cast'), castDest = dest && dest.querySelector('.bd-cast');
+    const job = { leaf, target };
+    cv.turning = job;
+    updateBinderNav(target);
+    opener.sfx.play('page');
+    const dur = BINDER.turnMs, t0 = performance.now();
+    const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    const frame = now => {
+      if (cv.turning !== job) return;
+      const k = Math.min(1, (now - t0) / dur);
+      const a = a0 + (a1 - a0) * ease(k), m = Math.abs(a);
+      leaf.style.transform = `rotateY(${a.toFixed(2)}deg)`;
+      shFront.style.opacity = (0.6 * Math.min(1, m / 90)).toFixed(3);
+      shBack.style.opacity = (0.6 * Math.min(1, (180 - m) / 90)).toFixed(3);
+      if (castUnder) castUnder.style.opacity = m < 90 ? (0.8 * (1 - m / 90)).toFixed(3) : '0';
+      if (castDest) castDest.style.opacity = m > 90 ? (0.5 * (m - 90) / 90).toFixed(3) : '0';
+      if (!cv.two) leaf.style.opacity = m > 100 ? Math.max(0, 1 - (m - 100) / 50).toFixed(3) : '1';
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      leaf.remove();
+      cv.turning = null;
+      cv.view = target;
+      cv.pages[cv.product] = target;
+      renderSpread();
+      if (cv.queued != null) { const q = cv.queued; cv.queued = null; turnTo(q); }
+    };
+    requestAnimationFrame(frame);
   }
 
   $('cvClose').addEventListener('click', closeColView);
   $('cvSearch').addEventListener('input', e => { cv.search = e.target.value; renderColView(); });
-  $('cvProduct').addEventListener('change', e => { cv.product = e.target.value; renderColView(); });
+  $('cvProduct').addEventListener('change', e => { cv.product = e.target.value; renderColViewHead(); renderColView('set'); });
   $('cvTier').addEventListener('change', e => { cv.tier = e.target.value; renderColView(); });
   $('cvSort').addEventListener('change', e => { cv.sort = e.target.value; renderColView(); });
   $('cvMissing').addEventListener('change', e => { cv.missing = e.target.checked; renderColView(); });
   $('cvBody').addEventListener('click', e => {
+    if (cv.swipe && cv.swipe.moved) return;
+    const turn = e.target.closest('[data-turn]');
+    if (turn) { turnTo(cv.view + (turn.dataset.turn === 'next' ? 1 : -1)); return; }
     const card = e.target.closest('[data-card]');
-    if (card) showCardZoom(card.dataset.card);
+    if (card && !cv.turning) showCardZoom(card.dataset.card);
   });
+  $('cvBody').addEventListener('input', e => {
+    if (e.target.id === 'bdRange') $('bdAt').textContent = pageLabel(Number(e.target.value));
+  });
+  $('cvBody').addEventListener('change', e => {
+    if (e.target.id === 'bdRange') turnTo(Number(e.target.value));
+  });
+  $('cvBody').addEventListener('wheel', e => {
+    if (!cv.sheets.length || e.ctrlKey) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - cv.wheelAt > 300) cv.wheel = 0;
+    cv.wheelAt = now;
+    if (cv.turning) return;
+    cv.wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (Math.abs(cv.wheel) >= 60) { const dir = Math.sign(cv.wheel); cv.wheel = 0; turnTo(cv.view + dir); }
+  }, { passive: false });
+  $('cvBody').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !cv.sheets.length) return;
+    cv.swipe = { x: e.clientX, y: e.clientY, moved: false };
+  });
+  $('cvBody').addEventListener('pointermove', e => {
+    if (!cv.swipe) return;
+    if (Math.abs(e.clientX - cv.swipe.x) > 12) cv.swipe.moved = true;
+  });
+  $('cvBody').addEventListener('pointerup', e => {
+    const sw = cv.swipe;
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) turnTo(cv.view + (dx < 0 ? 1 : -1));
+    setTimeout(() => { if (cv.swipe === sw) cv.swipe = null; }, 0);
+  });
+  $('cvBody').addEventListener('pointercancel', () => { cv.swipe = null; });
+  window.addEventListener('keydown', e => {
+    if (!cv.open || !cv.sheets.length || e.defaultPrevented || !$('dlg').hidden || !$('cardZoom').hidden) return;
+    const t = e.target;
+    if (t && (t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'checkbox'))) return;
+    const moves = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
+    if (e.key in moves) { e.preventDefault(); turnTo((cv.queued != null ? cv.queued : cv.view) + moves[e.key]); }
+    else if (e.key === 'Home') { e.preventDefault(); turnTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); turnTo(spreadCount() - 1); }
+  });
+  new ResizeObserver(() => {
+    if (!cv.open || !cv.sheets.length || !$('cvBinder')) return;
+    const two = cv.two;
+    layoutBinder();
+    if (two !== cv.two) renderColView('keep');
+  }).observe($('cvBody'));
 
   /* Card shown full size; horizontal cards are turned a quarter. */
   function showCardZoom(id) {
