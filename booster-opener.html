@@ -499,6 +499,7 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .bd.one .bd-page.r{left:var(--sp)}
 .bd-sheet{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#1e2534,#171c28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
 .bd-sheet::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none}
+.bd-page>.bd-sheet{overflow:visible}
 .bd-sheet.r{border-radius:0 var(--r2) var(--r2) 0}
 .bd-sheet.l{border-radius:var(--r2) 0 0 var(--r2)}
 .bd-sheet.r::after{background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.12) 5%,rgba(0,0,0,0) 12%),linear-gradient(270deg,rgba(255,255,255,.035),rgba(255,255,255,0) 4%)}
@@ -510,15 +511,15 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .bd-card{position:absolute;left:calc((var(--pw) - var(--cw)) / 2);bottom:calc(var(--u) * 1.4);width:var(--cw);height:var(--h);transition:transform .22s ease-out}
 .bd-card .bo-col-face{box-shadow:0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(0,0,0,.55)}
 .bd-card .bo-col-face.ph{font-size:max(9px,calc(var(--u) * 5.5))}
-.bd-pocket:hover .bd-card{transform:translateY(calc(var(--u) * -9))}
+.bd-pocket:hover .bd-card{z-index:3;transform:translateY(calc(var(--u) * -6)) scale(1.07)}
+.bd-pocket:hover .bd-card .bo-col-face{box-shadow:0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(0,0,0,.65)}
 .bd-card.missing .bo-col-face{filter:grayscale(1) brightness(.5);opacity:.42}
 .bd-pocket:hover .bd-card.missing .bo-col-face{filter:grayscale(.4) brightness(.85);opacity:.85}
-.bd-sleeve{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.09) 40%,rgba(255,255,255,0) 50%,rgba(255,255,255,0) 64%,rgba(255,255,255,.05) 70%,rgba(255,255,255,0) 76%) 100% 0 / 260% 100% no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 calc(var(--u) * -.4) 0 rgba(255,255,255,.04);transition:background-position .7s ease-out}
-.bd-pocket:hover .bd-sleeve{background-position:0 0}
+.bd-sleeve{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,0) 22%,rgba(255,255,255,.09) 32%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 62%,rgba(255,255,255,.05) 68%,rgba(255,255,255,0) 74%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 calc(var(--u) * -.4) 0 rgba(255,255,255,.04)}
 .bd-sleeve::before{content:"";position:absolute;left:5%;right:5%;top:calc(var(--u) * 2.6);height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22) 15%,rgba(255,255,255,.22) 85%,rgba(255,255,255,0))}
-.bd-pocket .bo-col-count,.bd-pocket .cv-new{z-index:3;transition:transform .22s ease-out}
-.bd-pocket:hover .bo-col-count{transform:translateY(calc(var(--u) * -9))}
-.bd-pocket:hover .cv-new{transform:translate(-50%,calc(-50% - var(--u) * 9))}
+.bd-pocket .bo-col-count,.bd-pocket .cv-new{z-index:4;transition:transform .22s ease-out}
+.bd-pocket:hover .bo-col-count{transform:translate(calc(var(--u) * 2.5),calc(var(--u) * -9))}
+.bd-pocket:hover .cv-new{transform:translate(-50%,calc(-50% - var(--u) * 9.5))}
 .bd-num{position:absolute;left:0;right:0;bottom:calc(var(--pb) * .3);text-align:center;font:600 max(10px,calc(var(--u) * 4.2))/1 var(--font);letter-spacing:.04em;color:rgba(255,255,255,.26);font-variant-numeric:tabular-nums}
 .bd-cast{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
 .bd-page.r .bd-cast{background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.3) 40%,rgba(0,0,0,0) 85%)}
@@ -530,14 +531,15 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .bd-corner.next::before{right:0;background:linear-gradient(to top left,#0a0d14 0 50%,#3d485e 50%,#262d3d 100%)}
 .bd-corner.prev::before{left:0;background:linear-gradient(to top right,#0a0d14 0 50%,#3d485e 50%,#262d3d 100%)}
 .bd-corner:hover::before{width:100%;height:100%}
-.bd-leaf{position:absolute;top:0;z-index:6;width:var(--pgw);height:var(--pgh);transform-style:preserve-3d;pointer-events:none;will-change:transform}
-.bd-leaf.r{left:calc(var(--pgw) + var(--sp));transform-origin:0 50%}
-.bd-leaf.l{left:0;transform-origin:100% 50%}
-.bd.one .bd-leaf{left:var(--sp);transform-origin:0 50%}
-.bd-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bd-leaf{position:absolute;top:0;z-index:6;width:0;height:var(--pgh);transform-style:preserve-3d;pointer-events:none}
+.bd.two .bd-leaf{left:calc(var(--pgw) + var(--sp) / 2)}
+.bd.one .bd-leaf{left:calc(var(--sp) / 2)}
+.bd-seg{position:absolute;top:0;height:var(--pgh);transform-style:preserve-3d;will-change:transform}
+.bd-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .bd-face.back{transform:rotateY(180deg)}
-.bd-face .bd-sheet{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.bd-slice{position:absolute;top:0;width:var(--pgw);height:var(--pgh)}
 .bd-shade{position:absolute;inset:0;z-index:6;background:#05070c;opacity:0;pointer-events:none}
+.bd-gloss{position:absolute;inset:0;z-index:7;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.5) 50%,rgba(255,255,255,0));opacity:0;pointer-events:none}
 .bd-sheet.inside{background:radial-gradient(120% 90% at 30% 10%,rgba(255,255,255,.05),rgba(255,255,255,0) 60%),repeating-linear-gradient(35deg,rgba(255,255,255,.012) 0 2px,rgba(0,0,0,.03) 2px 5px),linear-gradient(170deg,#212839,#121620 80%)}
 .bd-label{position:absolute;left:9%;right:9%;top:50%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 3.2);padding:calc(var(--u) * 7) calc(var(--u) * 6);text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:var(--r);transform:translateY(-50%)}
 .bd-label-art img{display:block;max-width:100%;max-height:calc(var(--pgh) * .4);filter:drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 4) rgba(0,0,0,.6))}
@@ -559,7 +561,9 @@ textarea.code{flex:1;min-height:300px;resize:none;white-space:pre;overflow:auto;
 .bd-range:focus-visible{box-shadow:var(--focus)}
 .bd-range[hidden]{display:none}
 
-.cz{position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:rgba(8,10,16,.84);cursor:zoom-out;animation:scaleFadeIn .15s ease-out}
+.cz{position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;background:rgba(8,10,16,.84);cursor:zoom-out;animation:czFade .18s ease-out}
+@keyframes czFade{from{opacity:0}}
+.cz-box,.cz-cap{animation:scaleFadeIn .2s ease-out}
 .cz[hidden]{display:none}
 .cz-box{position:relative;flex:none}
 .cz-box img{position:absolute;left:50%;top:50%;display:block;border-radius:4.75% / 3.4%;box-shadow:0 1.5rem 3rem rgba(0,0,0,.7);background:var(--bs-body-bg)}
@@ -7910,12 +7914,31 @@ const TEMPLATES = {
     return list.sort(sorts[cv.sort] || byNumber);
   }
 
-  /* Builds the binder of the chosen booster. at: "keep" stays on the same page (the data
-     changed), "set" goes back to the page last seen in this booster, anything else opens the
-     first page (the filters changed). */
+  /* Spread shown, or about to be once the pages turning have landed. */
+  const shownView = () => (cv.queued != null ? cv.queued : cv.turning ? cv.turning.target : cv.view);
+
+  /* Card the binder stays on when its list changes: the first card of the spread shown (any:
+     true) or the first owned card from there on, else the last owned one before. */
+  function anchorCard(any) {
+    const rec = currentRec();
+    if (!cv.sheets.length || !rec) return null;
+    const per = BINDER.cols * BINDER.rows;
+    const v = shownView();
+    const start = (cv.two ? Math.max(0, v * 2 - 1) : v) * per;
+    const own = c => any || rec.cards[c.id] > 0;
+    for (let i = start; i < cv.cards.length; i++) if (own(cv.cards[i])) return cv.cards[i].id;
+    for (let i = Math.min(start, cv.cards.length) - 1; i >= 0; i--) if (own(cv.cards[i])) return cv.cards[i].id;
+    return null;
+  }
+
+  /* Builds the binder of the chosen booster. at: "keep" stays on the cards shown (the data
+     changed), "owned" stays on the owned cards shown (the missing cards were shown or hidden),
+     "set" goes back to the page last seen in this booster, anything else opens the first page
+     (the filters changed). */
   function renderColView(at) {
     const body = $('cvBody');
-    const shown = cv.queued != null ? cv.queued : cv.turning ? cv.turning.target : cv.view;
+    const anchor = at === 'keep' || at === 'owned' ? anchorCard(at === 'keep') : null;
+    const shown = shownView();
     stopTurn();
     const rec = currentRec(), idx = indexOf(app.game);
     const message = text => { cv.sheets = []; body.innerHTML = `<div class="cv-empty">${esc(text)}</div>`; };
@@ -7945,7 +7968,9 @@ const TEMPLATES = {
     layoutBinder();
     buildSheets();
     const last = spreadCount() - 1;
-    if (at === 'keep') cv.view = clamp(cv.two ? Math.floor((firstPage + 1) / 2) : firstPage, 0, last);
+    const at9 = anchor ? cv.cards.findIndex(c => c.id === anchor) : -1;
+    const page = at9 >= 0 ? Math.floor(at9 / (BINDER.cols * BINDER.rows)) : firstPage;
+    if (at === 'keep' || at === 'owned') cv.view = clamp(cv.two ? Math.floor((page + 1) / 2) : page, 0, last);
     else if (at === 'set') cv.view = clamp(cv.pages[cv.product] || 0, 0, last);
     else cv.view = 0;
     cv.pages[cv.product] = cv.view;
@@ -7981,6 +8006,7 @@ const TEMPLATES = {
       '--bw': `${((cv.two ? 2 * pgw : pgw) * h + sp + 2 * k.cm * h).toFixed(2)}px`, '--bh': px(pgh + 2 * k.cm)
     };
     Object.entries(vars).forEach(([n, v]) => bd.style.setProperty(n, v));
+    cv.dims = { pgw: pgw * h, pgh: pgh * h, sp };
     bd.classList.toggle('two', cv.two);
     bd.classList.toggle('one', !cv.two);
   }
@@ -8010,8 +8036,8 @@ const TEMPLATES = {
     const face = c.image
       ? `<div class="bo-col-face"><img src="${esc(c.image)}" alt="${esc(c.name)}" draggable="false"></div>`
       : `<div class="bo-col-face ph">${esc(c.name)}</div>`;
-    const title = [c.name, cardTierText(c), n ? `×${n}` : 'Missing'].filter(Boolean).join(' · ');
-    return `<div class="bd-pocket" data-card="${esc(c.id)}" title="${esc(title)}" style="--rc:${esc(c.tier ? c.tier.color : '#ffffff')}"><div class="bd-card${n ? '' : ' missing'}">${face}</div><i class="bd-sleeve"></i>${n > 1 ? `<span class="bo-col-count">×${n}</span>` : ''}${n && col.fresh.has(c.id) ? '<span class="cv-new">New</span>' : ''}</div>`;
+    const label = [c.name, cardTierText(c), n ? `×${n}` : 'Missing'].filter(Boolean).join(' · ');
+    return `<div class="bd-pocket" data-card="${esc(c.id)}" aria-label="${esc(label)}" style="--rc:${esc(c.tier ? c.tier.color : '#ffffff')}"><div class="bd-card${n ? '' : ' missing'}">${face}</div><i class="bd-sleeve"></i>${n > 1 ? `<span class="bo-col-count">×${n}</span>` : ''}${n && col.fresh.has(c.id) ? '<span class="cv-new">New</span>' : ''}</div>`;
   }
 
   function coverHtml() {
@@ -8036,7 +8062,7 @@ const TEMPLATES = {
   /* corners: the page corners that turn the page ("prev", "next"). */
   function fillPage(el, sheet, side, corners = []) {
     if (!el) return;
-    el.innerHTML = `${sheetHtml(sheet, side)}<i class="bd-cast"></i>${corners.map(c => `<span class="bd-corner ${c}" data-turn="${c}" title="${c === 'next' ? 'Next page' : 'Previous page'}"></span>`).join('')}`;
+    el.innerHTML = `${sheetHtml(sheet, side)}<i class="bd-cast"></i>${corners.map(c => `<span class="bd-corner ${c}" data-turn="${c}" aria-label="${c === 'next' ? 'Next page' : 'Previous page'}"></span>`).join('')}`;
   }
 
   /* Edges of the pages already turned (left) and still to turn (right), one line every 2 sheets,
@@ -8097,9 +8123,57 @@ const TEMPLATES = {
     cv.queued = null;
   }
 
-  /* Turns the pages to spread `target`: the leaf over the page on the side we leave rotates
-     around the spine and lands on the other side, while the spread under it is already in
-     place. A turn asked during a turn waits for the end of it. */
+  /* The turning page: vertical strips hinged one to the next on the spine axis, so the page bends
+     while it turns. Each strip holds both sides of the sheet, shifted to show its own slice.
+     dir: 1 the page lies right of the spine (turned to the left), -1 left of it. */
+  function makeLeaf(front, back, dir) {
+    const { pgw } = cv.dims;
+    const n = cv.two ? 12 : 8;
+    const sw = pgw / n;
+    const leaf = document.createElement('div');
+    leaf.className = 'bd-leaf';
+    const fSide = dir > 0 ? 'r' : 'l', bSide = dir > 0 ? 'l' : 'r';
+    const fHtml = sheetHtml(front, fSide), bHtml = sheetHtml(back, bSide);
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const fOff = dir > 0 ? i * sw : pgw - (i + 1) * sw - 1;
+      const bOff = dir > 0 ? pgw - (i + 1) * sw - 1 : i * sw;
+      const pos = dir > 0 ? `left:0;transform-origin:0 50%` : `left:${-(sw + 1)}px;transform-origin:100% 50%`;
+      html += `<div class="bd-seg" style="width:${sw + 1}px;${pos}">`
+        + `<div class="bd-face front"><div class="bd-slice" style="left:${-fOff}px">${fHtml}</div><i class="bd-shade"></i><i class="bd-gloss"></i></div>`
+        + `<div class="bd-face back"><div class="bd-slice" style="left:${-bOff}px">${bHtml}</div><i class="bd-shade"></i><i class="bd-gloss"></i></div></div>`;
+    }
+    leaf.innerHTML = html;
+    const segs = [...leaf.children].map(el => {
+      const [fShade, fGloss, bShade, bGloss] = el.querySelectorAll('.bd-shade, .bd-gloss');
+      return { el, fShade, fGloss, bShade, bGloss };
+    });
+    return { leaf, segs, sw, dir };
+  }
+
+  /* Places the strips for a turn of t degrees (0 flat where it started, 180 landed on the other
+     side): the free edge runs ahead of the spine by up to `bend` degrees, which curls the page. */
+  function poseLeaf(L, t, bend) {
+    const { sp } = cv.dims;
+    const n = L.segs.length, rad = Math.PI / 180;
+    let x = null, z = 0;
+    L.segs.forEach((sg, i) => {
+      const ti = clamp(t + bend * (Math.pow((i + 0.5) / n, 1.6) - 0.3), 0, 180);
+      const a = -L.dir * ti;
+      if (x === null) { x = L.dir * (sp / 2) * Math.cos(a * rad); z = -L.dir * (sp / 2) * Math.sin(a * rad); }
+      sg.el.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${a.toFixed(2)}deg)`;
+      x += L.dir * L.sw * Math.cos(a * rad);
+      z -= L.dir * L.sw * Math.sin(a * rad);
+      sg.fShade.style.opacity = (0.6 * Math.min(1, ti / 90)).toFixed(3);
+      sg.bShade.style.opacity = (0.6 * Math.min(1, (180 - ti) / 90)).toFixed(3);
+      sg.fGloss.style.opacity = (0.16 * Math.max(0, 1 - Math.abs(ti - 50) / 40)).toFixed(3);
+      sg.bGloss.style.opacity = (0.12 * Math.max(0, 1 - Math.abs(ti - 130) / 40)).toFixed(3);
+    });
+  }
+
+  /* Turns the pages to spread `target`: the page on the side we leave bends and turns around
+     the spine onto the other side, while the spread under it is already in place. A turn asked
+     during a turn waits for the end of it. */
   function turnTo(target) {
     if (!cv.sheets.length || !$('cvBinder')) return;
     const last = spreadCount() - 1;
@@ -8110,48 +8184,39 @@ const TEMPLATES = {
     const fwd = target > from;
     const book = $('cvBinder').querySelector('.bd-book');
     const L = $('bdL'), R = $('bdR');
-    const leaf = document.createElement('div');
-    let under, dest, a0, a1;
+    let leafSet, under, dest, t0, t1;
     if (cv.two) {
-      leaf.className = `bd-leaf ${fwd ? 'r' : 'l'}`;
       const front = fwd ? cv.sheets[2 * from + 1] : cv.sheets[2 * from];
       const back = fwd ? cv.sheets[2 * target] : cv.sheets[2 * target + 1];
-      leaf.innerHTML = `<div class="bd-face front">${sheetHtml(front, fwd ? 'r' : 'l')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(back, fwd ? 'l' : 'r')}<i class="bd-shade"></i></div>`;
+      leafSet = makeLeaf(front, back, fwd ? 1 : -1);
       if (fwd) { fillPage(R, cv.sheets[2 * target + 1], 'r'); under = R; dest = L; }
       else { fillPage(L, cv.sheets[2 * target], 'l'); under = L; dest = R; }
-      a0 = 0; a1 = fwd ? -180 : 180;
+      t0 = 0; t1 = 180;
     } else {
-      leaf.className = 'bd-leaf r';
-      if (fwd) {
-        leaf.innerHTML = `<div class="bd-face front">${sheetHtml(cv.sheets[from], 'r')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(null, 'l')}<i class="bd-shade"></i></div>`;
-        fillPage(R, cv.sheets[target], 'r');
-        a0 = 0; a1 = -180;
-      } else {
-        leaf.innerHTML = `<div class="bd-face front">${sheetHtml(cv.sheets[target], 'r')}<i class="bd-shade"></i></div><div class="bd-face back">${sheetHtml(null, 'l')}<i class="bd-shade"></i></div>`;
-        a0 = -180; a1 = 0;
-      }
+      leafSet = makeLeaf(fwd ? cv.sheets[from] : cv.sheets[target], null, 1);
+      if (fwd) fillPage(R, cv.sheets[target], 'r');
       under = R; dest = null;
+      t0 = fwd ? 0 : 180; t1 = fwd ? 180 : 0;
     }
-    leaf.style.transform = `rotateY(${a0}deg)`;
+    const leaf = leafSet.leaf;
+    poseLeaf(leafSet, t0, 0);
+    if (!cv.two && !fwd) leaf.style.opacity = '0';
     book.appendChild(leaf);
-    const [shFront, shBack] = leaf.querySelectorAll('.bd-shade');
     const castUnder = under && under.querySelector('.bd-cast'), castDest = dest && dest.querySelector('.bd-cast');
     const job = { leaf, target };
     cv.turning = job;
     updateBinderNav(target);
     opener.sfx.play('page');
-    const dur = BINDER.turnMs, t0 = performance.now();
+    const dur = BINDER.turnMs, start = performance.now();
     const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
     const frame = now => {
       if (cv.turning !== job) return;
-      const k = Math.min(1, (now - t0) / dur);
-      const a = a0 + (a1 - a0) * ease(k), m = Math.abs(a);
-      leaf.style.transform = `rotateY(${a.toFixed(2)}deg)`;
-      shFront.style.opacity = (0.6 * Math.min(1, m / 90)).toFixed(3);
-      shBack.style.opacity = (0.6 * Math.min(1, (180 - m) / 90)).toFixed(3);
-      if (castUnder) castUnder.style.opacity = m < 90 ? (0.8 * (1 - m / 90)).toFixed(3) : '0';
-      if (castDest) castDest.style.opacity = m > 90 ? (0.5 * (m - 90) / 90).toFixed(3) : '0';
-      if (!cv.two) leaf.style.opacity = m > 100 ? Math.max(0, 1 - (m - 100) / 50).toFixed(3) : '1';
+      const k = Math.min(1, (now - start) / dur);
+      const t = t0 + (t1 - t0) * ease(k);
+      poseLeaf(leafSet, t, 46 * Math.sin(Math.PI * k) * (t1 > t0 ? 1 : -1));
+      if (castUnder) castUnder.style.opacity = t < 90 ? (0.8 * (1 - t / 90)).toFixed(3) : '0';
+      if (castDest) castDest.style.opacity = t > 90 ? (0.5 * (t - 90) / 90).toFixed(3) : '0';
+      if (!cv.two) leaf.style.opacity = t > 100 ? Math.max(0, 1 - (t - 100) / 50).toFixed(3) : '1';
       if (k < 1) { requestAnimationFrame(frame); return; }
       leaf.remove();
       cv.turning = null;
@@ -8168,7 +8233,7 @@ const TEMPLATES = {
   $('cvProduct').addEventListener('change', e => { cv.product = e.target.value; renderColViewHead(); renderColView('set'); });
   $('cvTier').addEventListener('change', e => { cv.tier = e.target.value; renderColView(); });
   $('cvSort').addEventListener('change', e => { cv.sort = e.target.value; renderColView(); });
-  $('cvMissing').addEventListener('change', e => { cv.missing = e.target.checked; renderColView(); });
+  $('cvMissing').addEventListener('change', e => { cv.missing = e.target.checked; renderColView('owned'); });
   $('cvBody').addEventListener('click', e => {
     if (cv.swipe && cv.swipe.moved) return;
     const turn = e.target.closest('[data-turn]');
